@@ -225,7 +225,7 @@ input,select,textarea{width:100%;min-width:0;color:var(--text);border:1px solid 
     <p class="piece-position" id="piecePosition" aria-live="polite"></p>
     <p class="note">选择碎片后，以外接框中心对准落点。<span class="mobile-hide"> 可拖放，也可在盘面内拖动调整。</span></p>
   </section>
-<section class="panel" id="solvePanel" hidden><div class="panel-head"><h2>扫雷作答</h2></div><div class="play-info"><h3>单击循环标记</h3><p>未标记 → 标记空白 → 旗帜 → 未标记。数字格不可修改。</p><p>空白与旗帜仅表示你的判断，作答过程中不会自动核对。初始数字表示周围八格的雷数，包括斜角。</p><p id="solveHint"></p></div><div class="play-info"><h3>你的标记</h3><p id="solveProgress"></p><p id="assistance"></p></div></section>
+<section class="panel" id="solvePanel" hidden><div class="panel-head"><h2>扫雷作答</h2></div><div class="play-info"><h3>标记与快捷操作</h3><p>触屏或键盘：未标记 → 旗帜 → 空白 → 未标记。鼠标左键标空白，右键标旗帜；再次使用同一按键可撤销标记。</p><p>当数字周围八格的旗帜数量与数字一致时，点击该数字可将周围剩余非数字、非旗帜格标为空白。数字本身不会改变。</p><p>空白与旗帜仅表示你的判断，作答过程中不会自动核对。初始数字表示周围八格的雷数，包括斜角。</p><p id="solveHint"></p></div><div class="play-info"><h3>你的标记</h3><p id="solveProgress"></p><p id="assistance"></p></div></section>
 </div></div>
 </main>
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
@@ -245,7 +245,7 @@ input,select,textarea{width:100%;min-width:0;color:var(--text);border:1px solid 
     <div class="modal-actions"><button type="button" data-close="settingsDialog">取消</button><button class="primary" id="applySettings" type="submit">保存设置</button></div>
   </form>
 </dialog>
-<dialog id="helpDialog"><button class="close" data-close="helpDialog" aria-label="关闭">×</button><h2>先拼图，再标记雷位</h2><ol><li><strong>按需生成。</strong>初始或保存新参数后为空盘。点击“随机新题”，或通过“指定编号”输入编号生成。题目显示后立即计时，雷数由题面随机确定。</li><li><strong>拼合盘面。</strong>碎片只能平移，不可旋转、镜像、重叠或越界。选择碎片后以外接框中心对准落点。鼠标、触控笔和触屏均可拖放，也可直接拖动盘面上的碎片调整位置；非法落点保留原位置。</li><li><strong>快速撤回。</strong>已放置碎片单击选中、双击撤回，盘面与碎片池均支持；也可使用取回按钮或撤销。撤回后取消选中，需要主动选择后再放置。</li><li><strong>干扰碎片。</strong>有干扰块时不必使用全部碎片。每个干扰块都能参与一种完整拼法，并在不同雷数下有扫雷解，但不能参与目标雷数的有效答案。铺满后继续停留在拼图阶段，点击“进入扫雷”才开始作答；需要调整可返回拼图。</li><li><strong>标记并提交。</strong>非数字格单击依次标为空白、旗帜、未标记。只有初始数字提供线索；标记过程不自动核对。点击“提交答案”才检查旗帜是否符合数字和目标雷数，不需要标完空白。</li></ol><p>雷数范围为总格数的 15%–60%，下限向上取整、上限向下取整；3×3 可遇到 2–5 颗雷。目标雷数下只有一种数字布局及雷位组合；相同内容碎片的编号互换视为等价。</p><p>1-6 版本内，相同编号、规格、基础碎片数及干扰块数可复现同题。严格验证超限时需更换编号或调整参数，不会降低唯一性要求。</p><p>手机支持全部或单块显示；灯泡中有参考拼法与雷位，使用后记录“已使用辅助”。</p></dialog>
+<dialog id="helpDialog"><button class="close" data-close="helpDialog" aria-label="关闭">×</button><h2>先拼图，再标记雷位</h2><ol><li><strong>按需生成。</strong>初始或保存新参数后为空盘。点击“随机新题”，或通过“指定编号”输入编号生成。题目显示后立即计时，雷数由题面随机确定。</li><li><strong>拼合盘面。</strong>碎片只能平移，不可旋转、镜像、重叠或越界。选择碎片后以外接框中心对准落点。鼠标、触控笔和触屏均可拖放，也可直接拖动盘面上的碎片调整位置；非法落点保留原位置。</li><li><strong>快速撤回。</strong>已放置碎片单击选中、双击撤回，盘面与碎片池均支持；也可使用取回按钮或撤销。撤回后取消选中，需要主动选择后再放置。</li><li><strong>干扰碎片。</strong>有干扰块时不必使用全部碎片。每个干扰块都能参与一种完整拼法，并在不同雷数下有扫雷解，但不能参与目标雷数的有效答案。铺满后继续停留在拼图阶段，点击“进入扫雷”才开始作答；需要调整可返回拼图。</li><li><strong>标记并提交。</strong>触屏或键盘点击非数字格，依次标为旗帜、空白、未标记；鼠标左键标空白，右键标旗帜，再次使用同一按键可撤销。数字周围八格的旗帜数量与数字一致时，点击数字可将周围剩余非数字、非旗帜格标为空白。快捷操作仅依据当前旗帜，不保证判断正确。只有初始数字提供线索；标记过程不自动核对。点击“提交答案”才检查旗帜是否符合数字和目标雷数，不需要标完空白。</li></ol><p>雷数范围为总格数的 15%–60%，下限向上取整、上限向下取整；3×3 可遇到 2–5 颗雷。目标雷数下只有一种数字布局及雷位组合；相同内容碎片的编号互换视为等价。</p><p>1-6 版本内，相同编号、规格、基础碎片数及干扰块数可复现同题。严格验证超限时需更换编号或调整参数，不会降低唯一性要求。</p><p>手机支持全部或单块显示；灯泡中有参考拼法与雷位，使用后记录“已使用辅助”。</p></dialog>
 <dialog id="seedDialog" aria-labelledby="seedTitle"><button class="close" data-close="seedDialog" aria-label="关闭">×</button><h2 id="seedTitle">指定编号</h2><form id="seedForm" novalidate><label for="specifiedSeed">题目编号（1–6 位字母或数字）</label><input id="specifiedSeed" maxlength="6" autocomplete="off" inputmode="text" style="text-transform:uppercase"><p id="seedError" class="error-text" role="alert"></p><div class="modal-actions"><button type="button" data-close="seedDialog">取消</button><button class="primary" type="submit">生成题目</button></div></form></dialog>
 <dialog id="answerDialog"><button class="close" data-close="answerDialog" aria-label="关闭">×</button><h2>本题参考答案</h2><p>碎片参考布局：同一字母表示同一块。</p><div class="answer-grid" id="partitionAnswer"></div><p>完整雷区：红色符号表示地雷，其余仅保留初始数字与安全空白格。</p><div class="answer-grid" id="mineAnswer"></div><button class="primary" id="auto">按答案拼好</button><p class="small">查看答案后，本轮将记录“已使用辅助”。</p></dialog>
 <dialog id="shareDialog"><button class="close" data-close="shareDialog" aria-label="关闭">×</button><h2>分享同一道题</h2><p>复制下面的文字，将编号和参数发给朋友。</p><textarea id="shareText" readonly aria-label="题目分享信息"></textarea></dialog>
@@ -681,16 +681,26 @@ function beginMine(){
  const occ=occupancy();if(occ.some(o=>!o))return;cancelGesture();
  activeClues=occ.map(o=>o.value);phase='mine';tickStart();flags=new Set();blanks=new Set();ended=false;finishTime=null;selected=null;
  $('step1').classList.remove('active');$('step1').classList.add('done');$('step2').classList.add('active');
- $('boardTitle').textContent='扫雷作答';$('legendRight').textContent='单击：空白 → 旗帜 → 未标记';$('metricLabel').textContent='旗帜';
+ $('boardTitle').textContent='扫雷作答';$('legendRight').textContent='触屏：旗 → 空 → 清除；鼠标：左空右旗';$('metricLabel').textContent='旗帜';
  $('piecesPanel').hidden=true;$('solvePanel').hidden=false;$('puzzleActions').hidden=true;$('mineActions').hidden=false;
  status('盘面已铺满。请结合数字与总雷数作答，完成后提交答案。');renderBoard();
 }
 function won(){phase='won';ended=true;finishTime=Date.now();status('提交正确，通关！'+(assisted?'（本轮已使用辅助）':''));renderBoard()}
-function mineClick(i){
- if(phase!=='mine'||ended||activeClues[i]!==null)return;
- if(flags.has(i))flags.delete(i);
- else if(blanks.has(i)){blanks.delete(i);flags.add(i)}
- else blanks.add(i);
+function mineClick(i,action='cycle'){
+ if(phase!=='mine'||ended||!Number.isInteger(i)||i<0||i>=TOTAL)return;
+ if(activeClues[i]!==null){
+  if(action==='flag'||near[i].filter(j=>flags.has(j)).length!==activeClues[i])return;
+  for(const j of near[i])if(activeClues[j]===null&&!flags.has(j))blanks.add(j);
+ }else if(action==='blank'){
+  flags.delete(i);
+  if(blanks.has(i))blanks.delete(i);else blanks.add(i);
+ }else if(action==='flag'){
+  blanks.delete(i);
+  if(flags.has(i))flags.delete(i);else flags.add(i);
+ }else if(flags.has(i)){
+  flags.delete(i);blanks.add(i);
+ }else if(blanks.has(i))blanks.delete(i);
+ else flags.add(i);
  renderBoard();
 }
 function submitAnswer(){
@@ -770,10 +780,13 @@ function updateGesture(e){
  showGhost(pieces[drag.id],placementAtPointer(pieces[drag.id],e.clientX,e.clientY),drag.original?drag.id:null);
 }
 window.addEventListener('pointerdown',()=>{if(!drag)suppressGestureClick=false},true);
+let boardPointerType='';
 $('board').addEventListener('click',e=>{
  if(consumeGestureClick(e))return;
  const el=e.target.closest('[data-index]');if(!el||!seed||generationJob)return;
- const i=+el.dataset.index;if(phase!=='puzzle')return mineClick(i);
+ const i=+el.dataset.index;
+ const pointerType=e.pointerType||boardPointerType;boardPointerType='';
+ if(phase!=='puzzle')return mineClick(i,e.detail!==0&&pointerType==='mouse'?'blank':'cycle');
  const occupied=occupancy()[i];
  if(selected!==null&&!pieces[selected].pos){
   const point=clickPoint(e,i,pieces[selected]);
@@ -783,10 +796,17 @@ $('board').addEventListener('click',e=>{
  if(occupied){select(occupied.piece.id);return}
  toast('请先在碎片池选择一块碎片');
 });
+$('board').addEventListener('contextmenu',e=>{
+ if(phase!=='mine'&&phase!=='won')return;
+ e.preventDefault();
+ if(e.pointerType&&e.pointerType!=='mouse')return;
+ const el=e.target.closest('[data-index]');if(el)mineClick(+el.dataset.index,'flag');
+});
 $('board').addEventListener('dblclick',e=>{if(consumeGestureClick(e)||phase!=='puzzle'||generationJob)return;const el=e.target.closest('[data-index]');if(!el)return;const occupied=occupancy()[+el.dataset.index];if(occupied){e.preventDefault();pickup(occupied.piece.id)}});
 $('tray').addEventListener('click',e=>{if(consumeGestureClick(e))return;const el=e.target.closest('[data-piece]');if(el&&phase==='puzzle'&&!generationJob)select(+el.dataset.piece)});
 $('tray').addEventListener('dblclick',e=>{if(consumeGestureClick(e))return;const el=e.target.closest('[data-piece]');if(el&&phase==='puzzle'&&!generationJob){e.preventDefault();pickup(+el.dataset.piece)}});
 $('board').addEventListener('pointerdown',e=>{
+ boardPointerType=e.pointerType||'';
  if(drag||phase!=='puzzle'||generationJob||e.isPrimary===false||e.button!==0)return;
  const el=e.target.closest('[data-index]');if(!el)return;
  if(selected!==null&&!pieces[selected].pos){const point=placementAtPointer(pieces[selected],e.clientX,e.clientY);if(point&&fits(pieces[selected],point.x,point.y))return}
