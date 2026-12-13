@@ -30,6 +30,11 @@ button.primary{background:#367be9;border-color:#78a9f7;font-weight:750;color:whi
 button.primary:hover{background:#4a8cf4}
 [hidden]{display:none!important}
 .app{width:min(1040px,calc(100% - 36px));margin:auto;padding:20px 0 22px}
+.page-nav{display:flex;align-items:center;margin-bottom:12px}
+.home-link{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;background:#253d5a;color:#d8e7fb;text-decoration:none;font-size:12px;line-height:1.5}
+.home-link svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.home-link:hover{background:#365578}
+.home-link:focus-visible{outline:2px solid #8dbaff;outline-offset:3px}
 .topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:12px;margin-bottom:16px}
 .icon-group{display:flex;gap:8px}
 .icon-group.right{justify-self:end}
@@ -180,6 +185,7 @@ input,select,textarea{width:100%;min-width:0;color:var(--text);border:1px solid 
 </head>
 <body>
 <main class="app">
+<nav class="page-nav" aria-label="页面导航"><a class="home-link" id="homeLink" href="../index.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg><span>返回首页</span></a></nav>
 <header class="topbar">
   <nav class="icon-group" aria-label="设置与规则"><button class="icon" id="settings" title="题目设置" aria-label="题目设置"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#253d5a"/><circle cx="16" cy="17" r="3" fill="#253d5a"/></svg></button><button class="icon" id="help" title="游戏规则" aria-label="游戏规则"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 0 1 5.2 0c0 2-2.6 2.2-2.6 4M12 17h.01"/></svg></button></nav>
   <div class="title-center"><h1>拼图扫雷</h1></div>
@@ -262,6 +268,8 @@ const COLORS=['#33869b','#c28a32','#8e76b1','#3b9576','#c46d82','#647eb7','#c17b
 const pieceColor=id=>COLORS[id]??`hsl(${(id*137.5)%360} 70% 64%)`;
 const pieceName=id=>{let label='';for(let n=id+1;n>0;n=Math.floor((n-1)/26))label=String.fromCharCode(65+(n-1)%26)+label;return label};
 const $=id=>document.getElementById(id);
+// 本地首页位于相邻的“首页”文件夹；线上首页位于网站根目录。
+if(window.location?.protocol==='file:')$('homeLink').href='../首页/index.html';
 let seed='', mineCount=null, mines=new Set(), clues=[], pieces=[], activeClues=[], trayOrder=[];
 let phase='empty',selected=null,flags=new Set(),blanks=new Set(),ended=false,assisted=false,history=[],startTime=null,finishTime=null,drag=null;
 const neighbors=i=>{let a=[],r=i/N|0,c=i%N;for(let y=Math.max(0,r-1);y<=Math.min(N-1,r+1);y++)for(let x=Math.max(0,c-1);x<=Math.min(N-1,c+1);x++)if(y*N+x!==i)a.push(y*N+x);return a};
