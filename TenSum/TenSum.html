@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f0">
+<title>十数归和 · Ten Sum</title>
+<style>
+:root{--bg:#f5f6f0;--paper:#fffefb;--ink:#203e3a;--muted:#7c8d84;--green:#287868;--soft:#eaf2eb;--line:#dce5db;--orange:#ac7043;--red:#b44e4e;--shadow:0 12px 40px #294b3910}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 10% 0,#e5eee3 0,transparent 50%),var(--bg);font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:14px;min-height:100dvh}button,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}button:disabled{cursor:default;opacity:.4}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #72ab91;outline-offset:3px}button{border:0}button:hover:not(:disabled){filter:brightness(.96)}.app{max-width:1100px;margin:auto;padding:26px 28px 20px}.eyebrow{font-size:10px;letter-spacing:2.1px;color:var(--muted);font-weight:600}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:48px;height:48px;border:1px solid #cadbcd;border-radius:15px;background:#edf3e9;display:grid;place-items:center;color:var(--green);font-size:24px;font-family:Georgia,serif}.brand h1{font-size:28px;letter-spacing:3px;margin:0 0 5px;font-weight:650}.top-actions{display:flex;gap:9px}.button{border:1px solid var(--line);border-radius:11px;padding:10px 15px;background:var(--paper);min-height:40px;font-size:12px;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:7px}.primary{background:var(--green);border-color:var(--green);color:white;box-shadow:0 4px 12px #28786818}.icon{width:16px;height:16px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}.intro{display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:18px}.intro h2{font-size:21px;font-weight:550;margin:0 0 7px}.intro p{margin:0;color:var(--muted);font-size:12px;line-height:1.7}.row-setting{display:flex;align-items:center;gap:10px;white-space:nowrap}.row-setting label{font-size:11px;color:var(--muted)}select{padding:9px 29px 9px 12px;border:1px solid #d4ded1;border-radius:9px;background:var(--paper);font-size:12px;min-height:38px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:20px;align-items:start}.board-card,.panel{background:var(--paper);border:1px solid #e3e8dc;border-radius:19px;box-shadow:var(--shadow)}.board-card{padding:21px;min-width:0}.card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}.puzzle-name{font-size:13px;font-weight:600}.badge{font-size:10px;color:var(--green);background:#edf4e9;border:1px solid #dce9d8;border-radius:20px;padding:5px 9px;white-space:nowrap}.grid-row{display:contents}.board{display:grid;grid-template-columns:20px repeat(10,minmax(0,1fr));gap:0;user-select:none;-webkit-user-select:none}.axis{height:25px;font-size:9px;letter-spacing:.5px;color:#93a093;display:flex;align-items:center;justify-content:center}.row-index{font-size:10px;color:#99a396;display:flex;align-items:center;justify-content:start}.row-index.done{color:var(--green)}.cell{aspect-ratio:1;min-width:0;padding:0;border-radius:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fffefa;color:var(--green);font-size:clamp(18px,2.3vw,25px);font-weight:550;position:relative;font-variant-numeric:tabular-nums;line-height:1;outline-offset:-3px!important}.cell.left{border-left:1px solid var(--line)}.cell.first{border-top:1px solid var(--line)}.cell.given{color:#31433a;font-weight:650;background:#f1f3eb}.cell.peer{background:#f0f6ef}.cell.given.peer{background:#eaf0e6}.cell.same:not(.selected){background:#e3eee2}.cell.selected{background:#dcece0;box-shadow:inset 0 0 0 2px var(--green);z-index:1}.cell.invalid{color:var(--red);background:#fbebdf}.cell.checked-wrong:after{content:'';position:absolute;width:4px;height:4px;background:var(--red);border-radius:50%;bottom:5px;left:calc(50% - 2px)}.cell:focus{z-index:2}.sum-label{display:flex;align-items:center;font:16px Georgia,serif;color:var(--green)}.sum{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:63px;border-bottom:2px solid transparent;margin-top:6px;background:#f0f2e9}.sum strong{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}.sum small{font-size:8px;color:#889584;white-space:nowrap}.sum.active{background:#e4eddf;border-color:#76a17c}.sum.done{background:#e6f1e6;color:var(--green)}.sum.over{background:#faeae0;color:var(--red)}.sum.over small{color:var(--red)}.legend{display:flex;justify-content:space-between;gap:10px;margin-top:13px;color:var(--muted);font-size:10px;line-height:1.5}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{height:7px;width:7px;background:#cad7c5;border-radius:2px}.legend .entry{background:#448e75}.board-tools{display:flex;gap:7px;border-top:1px solid #edf0e6;margin-top:18px;padding-top:16px}.board-tools .button{padding:9px 12px;flex:1;font-size:11px;min-width:0}.board-tools .primary{flex:1.35}.aside{display:flex;flex-direction:column;gap:14px}.panel{padding:18px}.panel-title{font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.panel-title .eyebrow{font-size:8px;letter-spacing:1.3px}.selection{background:#f0f4eb;border-radius:11px;padding:13px;margin-bottom:13px;min-height:69px;display:flex;align-items:center;gap:11px}.selection-symbol{font-size:23px;color:var(--green);font-weight:500;width:28px;text-align:center}.selection b{font-size:12px;font-weight:600}.selection small{display:block;margin-top:5px;font-size:10px;color:var(--muted);line-height:1.5}.keypad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.key{border-radius:9px;border:1px solid #dce6d8;background:#fcfdf8;height:43px;font-size:19px;font-weight:500;position:relative}.key.used{color:#9ba695;background:#f0f2eb}.key.used:after{content:'';width:3px;height:3px;position:absolute;bottom:4px;left:calc(50% - 1px);border-radius:50%;background:#9ba695}.erase{width:100%;margin-top:8px;border:1px dashed #d6dfcf;border-radius:9px;min-height:34px;background:transparent;color:var(--muted);font-size:11px}.keyboard-tip{font-size:10px;color:var(--muted);line-height:1.8;margin:11px 0 0}.stats{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.stats b{font-size:17px;font-weight:550;font-variant-numeric:tabular-nums}.stats span{font-size:10px;color:var(--muted);display:block;margin-top:5px}.stats .time{text-align:right}.progress{height:4px;border-radius:4px;overflow:hidden;background:#e9eee3}.progress i{display:block;height:100%;background:#72a083;transition:width .2s}.status{margin:12px 0 0;font-size:11px;color:var(--muted);line-height:1.7;min-height:36px}.status.error{color:var(--red)}.status.win{color:var(--green);font-weight:600}.rule-snippet{margin-top:16px;padding:14px 0 0;border-top:1px solid #edf0e6;color:var(--muted);font-size:11px;line-height:1.9}.rule-snippet strong{font-weight:550;color:#64785f}.rule-snippet .eyebrow{font-size:9px;margin-bottom:7px}.footer{display:flex;justify-content:space-between;gap:15px;color:#95a18d;font-size:10px;line-height:1.7;margin-top:22px}.footer em{font-style:normal;color:#768a72}.toast{position:fixed;z-index:5;bottom:25px;left:50%;transform:translateX(-50%);background:#244b40;color:#fff;padding:12px 19px;border-radius:12px;font-size:12px;line-height:1.7;max-width:90vw;box-shadow:0 7px 30px #163c4324}.toast:empty{display:none}.generating{display:none;color:var(--green);font-size:11px;margin:0 0 12px;line-height:1.7}.generating.visible{display:block}.generating:before{content:'';display:inline-block;border:2px solid #d5e5cf;border-top-color:var(--green);border-radius:50%;height:9px;width:9px;vertical-align:-2px;margin-right:7px;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}dialog{width:min(650px,calc(100% - 28px));max-height:calc(100dvh - 36px);overflow:auto;border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--paper);color:var(--ink);box-shadow:0 20px 90px #173f4333}dialog::backdrop{background:#24403966;backdrop-filter:blur(3px)}.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.dialog-head h2{font-size:19px;font-weight:600;margin:0}.close{border-radius:50%;width:30px;height:30px;font-size:21px;background:#edf2e8;color:#788971}dialog p,dialog li{font-size:12px;line-height:1.9;color:#72836c}dialog li{margin-bottom:6px}dialog ol{padding-left:22px}.dialog-buttons{display:flex;justify-content:end;gap:9px;margin-top:20px}.example-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));margin:14px 0}.example-board span{aspect-ratio:1;display:grid;place-items:center;border-right:1px solid #dce5db;border-bottom:1px solid #dce5db;font-size:clamp(12px,3vw,18px)}.example-board .fixed{background:#edf1e7;font-weight:600}.example-board .extra{color:var(--green);background:#e2eddf}.example-board .answer-digit{color:var(--green)}.example-board .target{background:#e7eddf;font-weight:650;aspect-ratio:auto;min-height:35px}.example-board span:nth-child(10n+1){border-left:1px solid #dce5db}.example-board span:nth-child(-n+10){border-top:1px solid #dce5db}details summary{font-size:12px;cursor:pointer;color:var(--green);padding:8px 0}.win-mark{width:65px;height:65px;border-radius:50%;background:#e6f0e1;color:var(--green);font-size:32px;display:grid;place-items:center;margin:8px auto 17px}.win-text{text-align:center}.win-text h3{font-size:23px;font-weight:550}.win-text p{margin:8px 0}
+/* Layout follows the Fishing game; the Ten Sum palette and cell styles stay shared. */
+.app{width:min(1040px,calc(100% - 36px));max-width:none;padding:20px 0 22px}
+.page-nav{display:flex;margin-bottom:12px}.home-link{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 11px;border:1px solid #d4ded1;border-radius:10px;background:#fffefb70;color:var(--ink);text-decoration:none;font-size:12px}.home-link:hover{background:var(--paper)}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px 12px;align-items:start;margin-bottom:16px}.icon-group{display:flex;gap:8px}.header-icon{width:47px;height:47px;border:1px solid #d4ded1;border-radius:14px;display:grid;place-items:center;background:#fffefba8}.header-icon .icon{width:22px;height:22px}.title-center{text-align:center;min-width:0}.title-center h1{font-size:36px;letter-spacing:5px;line-height:1.15;margin:0;font-weight:650}.title-center .eyebrow{margin-top:6px;font-size:9px;letter-spacing:2px}.topbar .brand-mark{justify-self:end;width:47px;height:47px;border-radius:14px;margin:0}.main-actions{grid-column:1/-1;display:flex;justify-content:center}.hero{min-width:152px;min-height:42px;font-size:13px;letter-spacing:1px}
+.dashboard{padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:#fffefb90;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.metrics{display:flex;align-items:center;gap:22px}.metric{display:flex;gap:7px;align-items:center;white-space:nowrap}.metric span{font-size:11px;color:var(--muted)}.metric b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}#timer{letter-spacing:.6px}
+.layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}.board-card,.panel{min-width:0;padding:15px;border-radius:18px}.card-top{min-height:27px;margin-bottom:10px}.small{font-size:11px;color:var(--muted);font-weight:400}.aside{display:block}.panel-title{min-height:27px;margin-bottom:10px;font-size:14px}.selection{padding:15px;min-height:88px;margin-bottom:15px;border:1px solid #e0e9d9}.selection-symbol{font-size:27px;width:38px}.selection b{font-size:14px}.selection small{font-size:12px}.keypad{gap:9px}.key{height:57px;font-size:23px}.erase{min-height:39px;margin-top:10px}.keyboard-tip{font-size:11px;line-height:1.9;margin-top:14px}.rule-snippet{font-size:11px;line-height:1.9;margin-top:16px;padding-top:14px}.status{min-height:18px;text-align:center;margin:10px 0 0;font-size:11px}.board-tools{border-top:0;margin-top:10px;padding-top:0}.board-tools .button{min-height:36px;padding:9px 10px}.progress{margin-top:12px}.footer{margin-top:16px}.setting-row{display:grid;grid-template-columns:1fr 180px;gap:12px;align-items:center;margin:20px 0 10px}.setting-row label{font-weight:600;font-size:14px}.setting-row p{font-size:11px;margin:6px 0 0}.setting-row select{width:100%}.dialog-buttons .button{min-width:95px}
+@media(min-width:761px) and (max-height:830px){.app{padding-top:13px}.board{max-width:500px;margin:auto}.cell{aspect-ratio:auto;height:clamp(30px,calc((100dvh - 378px)/8),48px);font-size:22px}.sum{min-height:49px}.card-top{margin-bottom:7px}.selection{min-height:76px}.key{height:49px}}
+@media(max-width:900px){.metrics{gap:13px}.card-top .small{font-size:10px}}
+@media(max-width:760px){
+ .app{width:min(550px,calc(100% - 20px));padding:10px 0 15px}.page-nav{margin-bottom:10px}.topbar{grid-template-columns:1fr auto 1fr;gap:8px 7px;margin-bottom:10px}.icon-group{gap:5px}.header-icon{width:35px;height:37px;border-radius:10px}.header-icon .icon{width:18px;height:18px}.title-center h1{font-size:27px;letter-spacing:3px;margin-top:1px}.title-center .eyebrow{font-size:8px;letter-spacing:1px;margin-top:4px}.topbar .brand-mark{width:35px;height:37px;font-size:20px;border-radius:10px}.hero{min-height:37px;min-width:136px;font-size:13px;padding:9px 15px}
+ .dashboard{padding:9px;gap:7px;flex-wrap:wrap;margin-bottom:9px}.badge{font-size:10px;padding:4px 7px}.metrics{gap:12px;flex-wrap:wrap}.metric{gap:4px}.metric span{font-size:10px}.metric b{font-size:11px}
+ .layout{grid-template-columns:1fr;gap:10px}.board-card,.panel{padding:10px;border-radius:14px}.card-top{margin-bottom:7px;min-height:25px}.puzzle-name{font-size:12px}.card-top .small{font-size:9px}.board{grid-template-columns:15px repeat(10,minmax(0,1fr))}.cell{font-size:clamp(16px,4.8vw,25px)}.row-index{font-size:8px}.axis{font-size:8px;height:23px}.sum{min-height:55px;gap:5px}.sum strong{font-size:15px}.sum small{font-size:9px}.sum small span{display:none}.legend{font-size:9px;margin-top:10px}.board-tools{gap:5px;margin-top:9px}.board-tools .button{font-size:11px;padding:8px 9px;min-height:33px}.status{font-size:10px;margin-top:8px;min-height:18px}.progress{margin-top:9px}
+ .panel-title{font-size:14px;margin-bottom:7px;min-height:25px}.panel-title .small{font-size:10px}.selection{padding:12px;min-height:74px;margin-bottom:12px;gap:10px}.selection-symbol{font-size:25px;width:30px}.selection b{font-size:13px}.selection small{font-size:11px}.keypad{gap:7px}.key{height:44px;font-size:22px}.erase{min-height:35px}.keyboard-tip{display:none}.rule-snippet{font-size:10px;margin-top:12px;padding-top:11px}.footer{font-size:9px;gap:10px;flex-wrap:wrap;margin-top:12px}.footer span:last-child{margin-left:auto;text-align:right}dialog{padding:18px 15px}.setting-row{grid-template-columns:1fr 145px}.setting-row label{font-size:13px}.win-text h3{font-size:21px}
+}
+@media(max-width:370px){.metrics{gap:9px}.dashboard{padding:7px}.metric{gap:3px}.metric span{font-size:9px}.metric b{font-size:10px}.sum small{font-size:8px}.board-tools .button{padding:8px 6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <nav class="page-nav" aria-label="页面导航"><a class="home-link" href="../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg>返回首页</a></nav>
+ <header class="topbar">
+  <nav class="icon-group" aria-label="设置与规则"><button class="header-icon" id="settings" title="题目设置" aria-label="题目设置"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--bg)"/><circle cx="16" cy="17" r="3" fill="var(--bg)"/></svg></button><button class="header-icon" id="rules" title="游戏规则与例题" aria-label="游戏规则与例题"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg></button></nav>
+  <div class="title-center"><h1>十数归和</h1><div class="eyebrow">TEN SUM · 数字逻辑游戏</div></div><div class="brand-mark" aria-hidden="true">∑</div>
+  <div class="main-actions"><button class="button primary hero" id="newGame"><span aria-hidden="true">＋</span> 随机新题</button></div>
+ </header>
+ <section class="dashboard" aria-label="本局状态"><span class="badge" id="badge">唯一解已验证</span><div class="metrics"><div class="metric"><span>盘面</span><b id="sizeLabel">6 × 10</b></div><div class="metric"><span>已填</span><b id="progressText">0 / 0</b></div><div class="metric"><span>完成</span><b id="completionText">0%</b></div><div class="metric"><span>用时</span><b id="timer">00:00</b></div></div></section>
+ <main class="layout"><section class="board-card" aria-label="游戏棋盘"><div class="card-top"><span class="puzzle-name" id="puzzleName">教学例题 · 6 × 10</span><span class="small">行内不重复 · 列内可重复</span></div><p class="generating" id="generating" role="status">正在生成并验证唯一解，你可以继续填写当前题目…</p><div id="board" class="board" role="grid" aria-label="数字棋盘"></div><div class="legend"><span><i></i>给定数字 <i class="entry"></i>你的填写</span><span>底部粗体数字为目标和</span></div><p class="status" id="status" role="status" aria-live="polite"></p><div class="board-tools"><button class="button" id="undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12"/></svg>撤销</button><button class="button" id="reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 1 1-1 7M4 3v6h6"/></svg>重置</button><button class="button primary" id="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>检查</button></div><div class="progress" aria-hidden="true"><i id="progressFill"></i></div></section>
+ <aside class="aside"><section class="panel" aria-label="数字输入"><div class="panel-title">填入数字<span class="small">十个数字 · 各归其位</span></div><div class="selection" id="selection"></div><div class="keypad" id="keypad"></div><button class="erase" id="erase">⌫ &nbsp;清除选中格</button><p class="keyboard-tip">方向键移动 · 数字键填写 · Backspace 清除 · Ctrl / ⌘ Z 撤销<br>数字下的小点表示本行已经使用。</p><div class="rule-snippet"><strong>每行填入 0–9，各出现一次。</strong><br>每列的和等于底部目标数字，列内允许重复。<br>每行的总和都是 45，0 也是一个需要填写的数字。</div></section></aside></main>
+ <footer class="footer"><span><em>0 — 9</em> &nbsp; 一行十数，一列一和。</span><span id="saveStatus">进度自动保存在本机 · 离线可玩</span></footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-head"><h2 id="modalTitle"></h2><button class="close" id="closeModal" aria-label="关闭">×</button></div><div id="modalBody"></div></dialog>
+<dialog id="settingsModal" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">题目设置</h2><button class="close" id="closeSettings" aria-label="关闭设置">×</button></div><div class="setting-row"><div><label for="rows">下一题行数</label><p>固定 10 列，每行包含 0–9。</p></div><select id="rows"><option value="3">3 行 × 10 列</option><option value="4">4 行 × 10 列</option><option value="5">5 行 × 10 列</option><option value="6" selected>6 行 × 10 列</option><option value="7">7 行 × 10 列</option><option value="8">8 行 × 10 列</option></select></div><p>保存后点击“随机新题”生效，当前题目和填写进度会保留。所有新题均验证唯一解。</p><div class="dialog-buttons"><button class="button" id="cancelSettings">取消</button><button class="button primary" id="saveSettings">保存设置</button></div></dialog>
+<script id="engine">
+// Pure engine: also used by the offline worker and Node regression tests.
+function tenSumEngine() {
+ 'use strict';
+ const FULL=1023, digits=Array.from({length:1024},(_,mask)=>Array.from({length:10},(_,v)=>v).filter(v=>mask&(1<<v)));
+ const now=()=>typeof performance!=='undefined'?performance.now():Date.now();
+ const original={rows:6,clues:[0,null,5,2,8,4,6,null,7,null,9,2,null,1,null,null,null,null,null,4,null,8,5,null,null,null,null,6,0,null,0,null,null,2,null,5,null,7,null,null,null,null,4,7,null,null,null,8,1,2,1,0,6,8,4,null,7,5,null,3],targets:[17,27,28,29,39,12,32,38,29,19]};
+ const exampleSolution=[0,3,5,2,8,4,6,9,7,1,9,2,7,1,5,0,6,3,8,4,2,8,5,9,4,1,7,6,0,3,0,8,1,2,9,5,3,7,4,6,5,6,4,7,9,0,3,8,1,2,1,0,6,8,4,2,7,5,9,3];
+ const example={rows:6,clues:original.clues.slice(),targets:original.targets.slice(),solution:exampleSolution.slice(),kind:'example'};
+ // Additional clues are fixed after independent uniqueness verification.
+ for(const i of [40])example.clues[i]=example.solution[i];
+ function shape(p){return !!p&&Number.isInteger(p.rows)&&p.rows>=3&&p.rows<=8&&Array.isArray(p.clues)&&p.clues.length===p.rows*10&&p.clues.every(v=>v===null||Number.isInteger(v)&&v>=0&&v<=9)&&Array.isArray(p.targets)&&p.targets.length===10&&p.targets.every(v=>Number.isInteger(v)&&v>=0&&v<=p.rows*9);}
+ function validate(p,values){
+  if(!shape(p)||!Array.isArray(values)||values.length!==p.clues.length)return {ok:false,complete:false,errors:['盘面数据不完整'],invalid:[],columns:[],filled:0,total:0};
+  const errors=[],invalid=new Set(),columns=[];let filled=0,total=0;
+  for(let i=0;i<values.length;i++){
+   const v=values[i];if(p.clues[i]===null){total++;if(v!==null)filled++;}
+   if(v!==null&&(!Number.isInteger(v)||v<0||v>9)){errors.push('只能填写 0–9');invalid.add(i);}
+   if(p.clues[i]!==null&&v!==p.clues[i]){errors.push('不能更改给定数字');invalid.add(i);}
+  }
+  for(let r=0;r<p.rows;r++){
+   const seen=new Map();for(let c=0;c<10;c++){const i=r*10+c,v=values[i];if(v===null)continue;if(seen.has(v)){invalid.add(i);invalid.add(seen.get(v));errors.push('每行数字不能重复');}else seen.set(v,i);}
+  }
+  for(let c=0;c<10;c++){
+   let sum=0,empty=0;for(let r=0;r<p.rows;r++){const v=values[r*10+c];if(v===null)empty++;else if(Number.isInteger(v))sum+=v;}
+   const over=sum>p.targets[c]||empty===0&&sum!==p.targets[c];
+   if(over){errors.push(sum>p.targets[c]?'列和超过了目标':'填满的列尚未达到目标和');for(let r=0;r<p.rows;r++)if(values[r*10+c]!==null)invalid.add(r*10+c);}
+   columns.push({sum,empty,over,done:empty===0&&sum===p.targets[c]});
+  }
+  return {ok:errors.length===0,complete:errors.length===0&&values.every(v=>v!==null),errors:[...new Set(errors)],invalid:[...invalid],columns,filled,total};
+ }
+ function solve(p,options={}){
+  if(!shape(p))return {status:'none',count:0,solution:null,nodes:0};
+  const limit=options.limit===1?1:2,maxNodes=options.maxNodes??200000,deadline=now()+(options.maxMs??2000);
+  let count=0,solution=null,nodes=0,aborted=false;
+  const rowGroups=Array.from({length:p.rows},(_,r)=>Array.from({length:10},(_,c)=>r*10+c));
+  const colGroups=Array.from({length:10},(_,c)=>Array.from({length:p.rows},(_,r)=>r*10+c));
+  function budget(){if(nodes>=maxNodes||now()>=deadline){aborted=true;return false;}return true;}
+  function propagate(d){
+   while(true){
+    if(!budget())return false;
+    let changed=false;
+    for(const row of rowGroups){
+     let used=0;for(const i of row){if(!d[i])return false;if((d[i]&(d[i]-1))===0){if(used&d[i])return false;used|=d[i];}}
+     for(const i of row)if(d[i]&(d[i]-1)){const next=d[i]&~used;if(!next)return false;if(next!==d[i]){d[i]=next;changed=true;}}
+     for(let v=0;v<10;v++){const bit=1<<v;let place=-1;for(const i of row)if(d[i]&bit){if(place!==-1){place=-2;break;}place=i;}if(place===-1)return false;if(place>=0&&d[place]!==bit){d[place]=bit;changed=true;}}
+    }
+    for(let c=0;c<10;c++){
+     const col=colGroups[c],lo=col.map(i=>digits[d[i]][0]),hi=col.map(i=>digits[d[i]].at(-1));
+     const sl=lo.reduce((a,b)=>a+b,0),sh=hi.reduce((a,b)=>a+b,0),target=p.targets[c];if(sl>target||sh<target)return false;
+     for(let k=0;k<col.length;k++){const i=col[k];let next=0;for(const v of digits[d[i]])if(v>=target-sh+hi[k]&&v<=target-sl+lo[k])next|=1<<v;if(!next)return false;if(next!==d[i]){d[i]=next;changed=true;}}
+    }
+    if(changed)continue;
+    // Exact reachable sums strengthen bounds when remaining digits have gaps.
+    for(let c=0;c<10;c++){
+     const col=colGroups[c],target=p.targets[c],mask=(1n<<BigInt(target+1))-1n,prefix=[1n],suffix=Array(col.length+1);suffix[col.length]=1n<<BigInt(target);
+     for(let k=0;k<col.length;k++){let sums=0n;for(const v of digits[d[col[k]]])sums|=prefix[k]<<BigInt(v);prefix[k+1]=sums&mask;}
+     if(!(prefix[col.length]&(1n<<BigInt(target))))return false;
+     for(let k=col.length-1;k>=0;k--){let sums=0n;for(const v of digits[d[col[k]]])sums|=suffix[k+1]>>BigInt(v);suffix[k]=sums;}
+     for(let k=0;k<col.length;k++){const i=col[k];let next=0;for(const v of digits[d[i]])if((prefix[k]<<BigInt(v))&suffix[k+1])next|=1<<v;if(!next)return false;if(next!==d[i]){d[i]=next;changed=true;}}
+    }
+    if(!changed)return true;
+   }
+  }
+  function search(d){
+   if(!budget())return;nodes++;
+   if(!propagate(d))return;
+   let selected=-1,size=11;for(let i=0;i<d.length;i++){const n=digits[d[i]].length;if(n>1&&n<size){size=n;selected=i;}}
+   if(selected===-1){count++;if(!solution)solution=d.map(mask=>digits[mask][0]);return;}
+   for(const v of digits[d[selected]]){const next=d.slice();next[selected]=1<<v;search(next);if(count>=limit||aborted)return;}
+  }
+  search(p.clues.map(v=>v===null?FULL:1<<v));
+  const status=count>=2?'multiple':aborted?'unknown':count===1?(limit===1?'found':'unique'):'none';
+  return {status,count,solution,nodes};
+ }
+ function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+ function generate(rows=6,options={}){
+  if(!Number.isInteger(rows)||rows<3||rows>8)throw Error('行数必须是 3–8');
+  const rng=options.rng??Math.random,solution=Array.from({length:rows},()=>shuffle(Array.from({length:10},(_,i)=>i),rng)).flat();
+  const p={rows,clues:solution.slice(),targets:Array.from({length:10},(_,c)=>solution.reduce((sum,v,i)=>sum+(i%10===c?v:0),0)),solution,kind:'random'};
+  const deadline=now()+(options.maxMs??7000),goal=Math.floor(rows*10/2),order=shuffle(Array.from({length:rows*10},(_,i)=>i),rng);let removed=0;
+  // One blank per row is always forced by the row rule, providing a certified baseline.
+  for(let r=0;r<rows;r++){p.clues[r*10+Math.floor(rng()*10)]=null;removed++;}
+  for(const i of order){
+   if(removed>=goal||now()>=deadline)break;if(p.clues[i]===null)continue;
+   const before=p.clues[i];p.clues[i]=null;
+   const result=solve(p,{maxNodes:options.maxNodesPerCheck??30000,maxMs:Math.min(options.maxMsPerCheck??120,Math.max(0,deadline-now()))});
+   if(result.status==='unique')removed++;else p.clues[i]=before;
+  }
+  return p;
+ }
+ function validPuzzle(p){return shape(p)&&Array.isArray(p.solution)&&validate(p,p.solution).complete;}
+ return {original,example,shape,validate,solve,generate,validPuzzle};
+}
+</script>
+<script id="app">
+(()=>{
+ 'use strict';
+ const E=tenSumEngine(),$=id=>document.getElementById(id),KEY='ten-sum.v1';
+ let puzzle=null,values=[],selected=-1,history=[],checked=new Set(),won=false,nextRows=6,elapsedMs=0,startedAt=null,worker=null,workerTimer=null,toastTimer=null;
+ const elapsed=()=>elapsedMs+(startedAt===null?0:Math.max(0,Date.now()-startedAt));
+ function clock(){const s=Math.floor(elapsed()/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+ function toast(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3600);}
+ function save(){try{localStorage.setItem(KEY,JSON.stringify({version:1,puzzle,values,nextRows,elapsedMs:elapsed(),won}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='本次进度无法保存 · 仍可离线游玩';}}
+ function fresh(p){puzzle=structuredClone(p);values=puzzle.clues.slice();selected=values.findIndex(v=>v===null);history=[];checked.clear();won=false;elapsedMs=0;startedAt=null;render();save();}
+ function restore(){
+  try{
+   const s=JSON.parse(localStorage.getItem(KEY));
+   if(!s||s.version!==1||!E.validPuzzle(s.puzzle)||!Array.isArray(s.values)||s.values.length!==s.puzzle.clues.length||!s.values.every((v,i)=>(v===null||Number.isInteger(v)&&v>=0&&v<=9)&&(s.puzzle.clues[i]===null||s.puzzle.clues[i]===v)))throw Error();
+   if(E.solve(s.puzzle,{maxMs:350,maxNodes:30000}).status!=='unique')throw Error();
+   puzzle=s.puzzle;values=s.values;nextRows=Number.isInteger(s.nextRows)&&s.nextRows>=3&&s.nextRows<=8?s.nextRows:6;elapsedMs=Number.isFinite(s.elapsedMs)&&s.elapsedMs>=0?s.elapsedMs:0;won=E.validate(puzzle,values).complete;startedAt=won||elapsedMs===0?null:Date.now();selected=values.findIndex((v,i)=>puzzle.clues[i]===null);$('rows').value=nextRows;render();
+  }catch{fresh(E.example);}
+ }
+ function render(){
+  const result=E.validate(puzzle,values),invalid=new Set(result.invalid),sr=Math.floor(selected/10),sc=selected%10;
+  $('puzzleName').textContent=`${puzzle.kind==='example'?'教学例题':'随机题目'} · ${puzzle.rows} × 10`;
+  $('sizeLabel').textContent=`${puzzle.rows} × 10`;$('badge').textContent=won?'已完成 ✓':'唯一解已验证';
+  let html='<div class="axis" aria-hidden="true"></div>'+Array.from({length:10},(_,c)=>`<div class="axis" aria-hidden="true">${String(c+1).padStart(2,'0')}</div>`).join('');
+  for(let r=0;r<puzzle.rows;r++){
+   const row=values.slice(r*10,r*10+10),done=row.every(v=>v!==null)&&new Set(row).size===10;
+   html+=`<div class="grid-row" role="row"><div class="row-index ${done?'done':''}" aria-hidden="true">${done?'✓':r+1}</div>`;
+   for(let c=0;c<10;c++){
+    const i=r*10+c,v=values[i],given=puzzle.clues[i]!==null,classes=['cell',c===0?'left':'',r===0?'first':'',given?'given':'',r===sr||c===sc?'peer':'',selected>=0&&v!==null&&v===values[selected]?'same':'',i===selected?'selected':'',invalid.has(i)?'invalid':'',checked.has(i)?'checked-wrong':''].filter(Boolean).join(' ');
+    html+=`<button class="${classes}" data-cell="${i}" role="gridcell" aria-rowindex="${r+1}" aria-colindex="${c+1}" aria-selected="${i===selected}" aria-readonly="${given||won}" ${invalid.has(i)||checked.has(i)?'aria-invalid="true"':''} tabindex="${i===selected?0:-1}" aria-label="第 ${r+1} 行第 ${c+1} 列，${v===null?'空格':v}${given?'，给定数字':''}">${v===null?'':v}</button>`;
+   }
+   html+='</div>';
+  }
+  html+='<div class="sum-label" title="每列目标和" aria-label="每列目标和">∑</div>';
+  result.columns.forEach((col,c)=>{html+=`<div class="sum ${c===sc?'active':''} ${col.done?'done':''} ${col.over?'over':''}" aria-label="第 ${c+1} 列，目标 ${puzzle.targets[c]}，当前 ${col.sum}${col.empty?'，尚有空格':''}"><strong>${puzzle.targets[c]}</strong><small><span>当前 </span>${col.sum}</small></div>`;});
+  $('board').innerHTML=html;$('board').setAttribute('aria-rowcount',puzzle.rows);$('board').setAttribute('aria-colcount',10);
+  const editable=selected>=0&&puzzle.clues[selected]===null&&!won;
+  $('selection').innerHTML=selected<0?'<div class="selection-symbol">＋</div><div><b>选一个空格</b><small>点击棋盘，开始你的推理。</small></div>':`<div class="selection-symbol">${values[selected]===null?'·':values[selected]}</div><div><b>第 ${sr+1} 行 · 第 ${sc+1} 列</b><small>${won?'每个数字都已归位。':editable?'选择下方数字填入格子。':'这是给定数字，请选择空格。'}</small></div>`;
+  const rowValues=selected>=0?values.slice(sr*10,sr*10+10):[];
+  $('keypad').innerHTML=Array.from({length:10},(_,v)=>`<button class="key ${rowValues.includes(v)?'used':''}" data-digit="${v}" ${!editable?'disabled':''} aria-label="填入 ${v}${rowValues.includes(v)?'，本行已使用':''}">${v}</button>`).join('');
+  $('erase').disabled=!editable||values[selected]===null;$('undo').disabled=!history.length;$('reset').disabled=!values.some((v,i)=>puzzle.clues[i]===null&&v!==null);
+  $('progressText').textContent=`${result.filled} / ${result.total}`;$('completionText').textContent=`${Math.round(result.total?result.filled/result.total*100:100)}%`;$('progressFill').style.width=`${result.total?result.filled/result.total*100:100}%`;$('timer').textContent=clock();
+  $('status').className='status'+(won?' win':!result.ok?' error':'');
+  $('status').textContent=won?'所有行与列都满足规则，恭喜完成！':!result.ok?result.errors[0]+'。':checked.size?`有 ${checked.size} 个填写与答案不符，已用红点标记。`:'行内凑齐十个数字，逐列寻找恰好的和。';
+ }
+ function focusCell(){const el=$('board').querySelector(`[data-cell="${selected}"]`);if(el)el.focus({preventScroll:true});}
+ function select(i,focus=false){if(i<0||i>=values.length)return;selected=i;render();if(focus)focusCell();}
+ function input(v){
+  if(won||selected<0||puzzle.clues[selected]!==null||values[selected]===v)return;
+  history.push({values:values.slice(),selected});if(history.length>500)history.shift();values[selected]=v;checked.clear();
+  if(startedAt===null)startedAt=Date.now();
+  const complete=E.validate(puzzle,values).complete;if(complete){elapsedMs=elapsed();startedAt=null;won=true;}
+  render();save();if(complete)showWin();
+ }
+ function undo(){if(!history.length)return;const prev=history.pop();values=prev.values;selected=prev.selected;checked.clear();if(won){won=false;startedAt=Date.now();}render();save();}
+ function modal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();}
+ function confirmReplace(title,description,action){modal(title,`<p>${description}</p><div class="dialog-buttons"><button class="button" id="cancelAction">继续本题</button><button class="button primary" id="confirmAction">${title}</button></div>`);$('cancelAction').onclick=()=>$('modal').close();$('confirmAction').onclick=()=>{$('modal').close();action();};}
+ function showWin(){modal('十数归和，恰好完成',`<div class="win-text"><div class="win-mark">✓</div><h3>每个数字，都找到了位置。</h3><p>${puzzle.rows} 行 × 10 列 · 用时 ${clock()}</p><p>行内不重不漏，列和全部正确。</p></div><div class="dialog-buttons"><button class="button" id="stay">欣赏棋盘</button><button class="button primary" id="winNew">再来一题</button></div>`);$('stay').onclick=()=>$('modal').close();$('winNew').onclick=()=>{$('modal').close();newGame();};}
+ function exampleBoard(answer=false){return '<div class="example-board" aria-label="补充线索后的唯一解教学例题'+(answer?'答案':'')+'">'+E.example.clues.map((v,i)=>`<span class="${v!==null?(E.original.clues[i]===null?'extra':'fixed'):answer?'answer-digit':''}">${v!==null?v:answer?E.example.solution[i]:''}</span>`).join('')+E.example.targets.map(v=>`<span class="target">${v}</span>`).join('')+'</div>';}
+ $('rules').onclick=()=>{modal('十数归和 · 游戏规则',`<ol><li>在空白格填入 <strong>0–9</strong>。每一行十个数字各出现一次，不能重复，也不能遗漏。</li><li>每列数字的总和，必须等于底部的<strong>粗体目标数字</strong>。列内允许出现相同数字。</li><li>浅灰绿色数字是固定线索。底部目标行不参与填写，0 也是一个有效数字。</li></ol><p>先看每行缺少哪些数字，再结合每列还差多少进行推理。例如本例第一行缺少 1、3、9，三个空格只能从这三个数字中选择。</p>${exampleBoard()}<details><summary>展开例题的完整答案</summary>${exampleBoard(true)}</details><p>截图原题存在多解；本例保留原线索和列和，绿色格为补充线索，已验证只有一个解。阅读例题不影响当前游戏。</p><p><strong>操作：</strong>点击格子后使用数字键或屏幕数字键盘填写；方向键移动，Delete / Backspace 清除，Ctrl / ⌘ Z 撤销。实时标色只检查规则冲突，“检查”会标记与唯一答案不符的填写。</p><p>选择 3–8 行后点击“随机新题”生效。每题经唯一解验证，但不保证仅凭基础推理即可完成。填入第一笔开始计时，完成后停止；关闭页面期间不计时。</p>`);};
+ $('closeModal').onclick=()=>$('modal').close();$('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
+ $('board').onclick=e=>{const cell=e.target.closest('[data-cell]');if(cell)select(Number(cell.dataset.cell),true);};
+ $('keypad').onclick=e=>{const b=e.target.closest('[data-digit]');if(b)input(Number(b.dataset.digit));};$('erase').onclick=()=>input(null);$('undo').onclick=undo;
+ $('reset').onclick=()=>confirmReplace('重置本题','清除本题的全部填写并重新计时，固定线索保持不变。',()=>fresh(puzzle));
+ $('check').onclick=()=>{checked=new Set(values.map((v,i)=>v!==null&&puzzle.clues[i]===null&&v!==puzzle.solution[i]?i:-1).filter(i=>i>=0));render();const result=E.validate(puzzle,values);if(result.complete)showWin();else toast(checked.size?`有 ${checked.size} 个填写与答案不符，已用红点标记。`:'已填写的数字都正确，继续补全剩余空格。');};
+ $('settings').onclick=()=>{$('rows').value=nextRows;$('settingsModal').showModal();};
+ $('closeSettings').onclick=$('cancelSettings').onclick=()=>$('settingsModal').close();
+ $('saveSettings').onclick=()=>{nextRows=Number($('rows').value);save();$('settingsModal').close();toast(`已保存：下一题 ${nextRows} 行。点击“随机新题”开始。`);};
+ $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
+ document.addEventListener('keydown',e=>{
+  const target=e.target instanceof Element?e.target:document.body;
+  if($('modal').open||$('settingsModal').open||target.closest('select,input,textarea')||e.altKey)return;
+  if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo();}return;}
+  if(target.closest('button')&&!target.closest('[data-cell]')&&!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+  if(/^[0-9]$/.test(e.key)){e.preventDefault();input(Number(e.key));focusCell();}
+  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();input(null);focusCell();}
+  else if(e.key.startsWith('Arrow')){e.preventDefault();const i=Math.max(0,selected),r=Math.floor(i/10),c=i%10;select(e.key==='ArrowUp'?Math.max(0,r-1)*10+c:e.key==='ArrowDown'?Math.min(puzzle.rows-1,r+1)*10+c:e.key==='ArrowLeft'?r*10+Math.max(0,c-1):r*10+Math.min(9,c+1),true);}
+ });
+ function cancelGeneration(){if(worker)worker.terminate();worker=null;clearTimeout(workerTimer);$('generating').classList.remove('visible');$('newGame').innerHTML='<span aria-hidden="true">＋</span> 随机新题';}
+ function newGame(){
+  cancelGeneration();$('generating').classList.add('visible');$('newGame').textContent='↻ 重新生成';
+  let url;
+  try{
+   const code=`const E=(${tenSumEngine.toString()})();onmessage=e=>{try{postMessage({puzzle:E.generate(e.data.rows)})}catch(error){postMessage({error:error.message})}};`;
+   url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));const w=new Worker(url);URL.revokeObjectURL(url);worker=w;
+   w.onmessage=e=>{if(worker!==w)return;const p=e.data.puzzle;cancelGeneration();if(e.data.error||!E.validPuzzle(p)){toast('本次生成未能完成，原题与进度已保留，请重试。');return;}
+    const apply=()=>{fresh(p);toast('新题已就绪，只有一个解。');};
+    if(!won&&values.some((v,i)=>puzzle.clues[i]===null&&v!==null))confirmReplace('开始新题','新题已准备好。开始后会替换当前题目与填写进度。',apply);else apply();
+   };
+   w.onerror=e=>{if(worker!==w)return;e.preventDefault();cancelGeneration();toast('生成失败，原题与进度已保留，请重试。');};
+   workerTimer=setTimeout(()=>{if(worker!==w)return;cancelGeneration();toast('生成超时，原题与进度已保留，请重试。');},10000);w.postMessage({rows:nextRows});
+  }catch{if(url)URL.revokeObjectURL(url);cancelGeneration();toast('当前环境不支持后台生成，请使用现代浏览器打开；当前题目仍可游玩。');}
+ }
+ $('newGame').onclick=newGame;
+ restore();setInterval(()=>{$('timer').textContent=clock();},1000);setInterval(()=>{if(startedAt!==null)save();},10000);window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+})();
+</script>
+</body>
+</html>

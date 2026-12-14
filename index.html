@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d1725">
-  <meta name="description" content="探索数字、图形与空间推理的奥秘。体验拼图扫雷与钓鱼，享受观察、思考与解谜的乐趣。">
+  <meta name="description" content="探索数字、图形与空间推理的奥秘。体验拼图扫雷、钓鱼与十数归和，享受观察、思考与解谜的乐趣。">
   <title>益智游戏</title>
   <style>
     :root { color-scheme: dark; --ink: #edf5fa; --muted: #acbecb; }
@@ -57,6 +57,22 @@
       transition: transform .22s ease, border-color .22s, box-shadow .22s; outline-offset: 5px;
     }
     .game.fishing { --accent: #a9d7ef; --tint: #203c4b; --base: #172d3b; }
+    .game.ten-sum { --accent: #f4d79f; --tint: #403a39; --base: #2b2d38; }
+    .ten-sum-preview {
+      width: 82%; margin-top: 18px; padding: 8px; display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px;
+      background: #201f2b; border: 1px solid #ebce932e; border-radius: 11px;
+      box-shadow: 0 12px 24px #0003; transition: transform .32s ease;
+    }
+    .ten-sum-preview span {
+      display: grid; place-items: center; aspect-ratio: 1; border-radius: 3px;
+      background: #3d3948; color: #f2e9db; font: 700 12px/1 system-ui, sans-serif;
+    }
+    .ten-sum-preview .empty { background: #2c2b38; }
+    .ten-sum-preview .empty b { color: #f4d79f; }
+    .ten-sum-preview .empty:has(b) { box-shadow: inset 0 0 0 1px #f4d79f8c; background: #564940; }
+    .ten-sum-preview .total { margin-top: 4px; color: #f4d79f; background: #504335; }
+    @media (hover: hover) { .game:hover .ten-sum-preview { transform: scale(1.035); } }
     .game:focus-visible { outline: 2px solid var(--accent); }
     .visual { position: relative; aspect-ratio: 1.28; display: grid; place-items: center; overflow: hidden; border-bottom: 1px solid #b8d2dc1b; background: radial-gradient(ellipse at 50% 50%, #ffffff05, transparent 66%); isolation: isolate; }
     .visual::before, .visual::after { content: ""; position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); border-radius: 50%; z-index: -1; pointer-events: none; }
@@ -157,6 +173,23 @@
         <div class="content">
           <h2>钓鱼</h2>
           <p>从渔夫出发，按数字规定的长度连接鱼儿，让互不重叠的钓线铺满整片湖。</p>
+          <div class="enter"><span>进入游戏</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></div>
+        </div>
+      </a>
+      <a class="game ten-sum" href="./TenSum/TenSum.html" aria-label="进入十数归和">
+        <div class="visual">
+          <span class="category">数字推理</span>
+          <div class="ten-sum-preview" aria-hidden="true">
+            <span>0</span><span class="empty"><b>3</b></span><span>5</span><span>7</span><span class="empty"></span><span>8</span><span>1</span><span class="empty"></span><span class="empty"></span><span>2</span>
+            <span class="empty"></span><span>1</span><span>2</span><span class="empty"></span><span>9</span><span>4</span><span class="empty"></span><span>3</span><span>5</span><span class="empty"></span>
+            <span>2</span><span class="empty"></span><span class="empty"></span><span>5</span><span>3</span><span class="empty"></span><span>6</span><span>9</span><span class="empty"></span><span>4</span>
+            <span>9</span><span>4</span><span>3</span><span class="empty"></span><span>1</span><span class="empty"></span><span>5</span><span class="empty"></span><span>6</span><span class="empty"></span>
+            <span class="total">17</span><span class="total">16</span><span class="total">17</span><span class="total">14</span><span class="total">17</span><span class="total">19</span><span class="total">20</span><span class="total">18</span><span class="total">21</span><span class="total">21</span>
+          </div>
+        </div>
+        <div class="content">
+          <h2>十数归和</h2>
+          <p>每行填入 0–9，各用一次，让每列的数字加和等于底部目标。</p>
           <div class="enter"><span>进入游戏</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></div>
         </div>
       </a>
