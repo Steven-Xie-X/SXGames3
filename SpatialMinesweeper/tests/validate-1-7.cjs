@@ -149,6 +149,64 @@ async function modeChecks(engine){
  assert(html.includes('<title>拼图扫雷 · Spatial Minesweeper</title>'));assert(html.includes('MINESWEEPER · 空间逻辑游戏'));assert(html.includes('color-scheme:light'));
  console.log(JSON.stringify({areaPartitions:partitions,unequalGenerated,modesAndChallengeLinks:'passed',lightThemeAndTitle:'passed'}));
 }
+function flagCompatibilityChecks(){
+ context.compatibilityEvents=windowListeners;
+ context.advanceCompatibilityClock=ms=>{clock+=ms};
+ run(`(function(){
+  function setup(){
+   resetBoardInput();suppressGestureClick=false;N=3;TOTAL=9;near=Array.from({length:9},(_,i)=>neighbors(i));seed='FLAG';mineCount=2;mines=new Set([0,8]);activeClues=Array(9).fill(null);phase='mine';ended=false;flags=new Set();blanks=new Set();renderBoard();
+  }
+  function event(index,type='touch',extra={}){return {target:$('board').children[index],pointerType:type,pointerId:10,button:0,isPrimary:true,detail:1,preventDefault(){},...extra}}
+  function press(index,type='touch'){
+   const e=event(index,type);compatibilityEvents.pointerdown(e);$('board').listeners.pointerdown(e);return e;
+  }
+  function click(index,type='mouse',extra={}){$('board').listeners.click(event(index,type,extra))}
+  function assertFlag(index){
+   const cell=$('board').children[index];assert(flags.has(index));assert(!blanks.has(index));assert(cell.classList.contains('flagged'));assert(cell.innerHTML.includes('<svg'));assert(cell.innerHTML.includes('viewBox="0 0 24 24"'));assert(cell.innerHTML.includes('aria-hidden="true"'));assert(cell.attributes['aria-label'].includes('标记为旗帜'));assert($('progress').textContent.startsWith(flags.size+' / '));
+  }
+  // Reproduction: physical touch, followed by a mouse-reported click.
+  setup();for(let step=0;step<3;step++){
+   let e=press(0);$('board').listeners.touchstart({...e,touches:[{}]});compatibilityEvents.pointerup(e);$('board').listeners.touchend({...e,changedTouches:[{}]});
+   $('board').listeners.mousedown(event(0,'mouse'));click(0,'mouse');
+   if(step===0)assertFlag(0);else if(step===1){assert(blanks.has(0)&&!flags.has(0));assert(!$('board').children[0].innerHTML)}else assert(!flags.has(0)&&!blanks.has(0));
+  }
+  // Pointer-only touch and pen gestures take priority over compatibility clicks.
+  for(const type of ['touch','pen']){setup();const e=press(0,type);compatibilityEvents.pointerup(e);$('board').listeners.mousedown(event(0,'mouse'));click(0,'mouse');assertFlag(0)}
+  // Legacy Touch Events only: compatibility mousedown must not change the source.
+  setup();const old=event(0,undefined);delete old.pointerType;delete old.pointerId;
+  $('board').listeners.touchstart({...old,touches:[{}]});$('board').listeners.touchend(old);$('board').listeners.mousedown(old);$('board').listeners.click(old);assertFlag(0);
+  // A second compatibility click without a new physical press is ignored.
+  click(0,'mouse');assertFlag(0);
+  // A real subsequent mouse press remains a left-button blank operation.
+  let mouse=press(0,'mouse');$('board').listeners.mousedown({...mouse,sourceCapabilities:{firesTouchEvents:false}});compatibilityEvents.pointerup(mouse);click(0,'mouse');assert(!flags.has(0)&&blanks.has(0));
+  mouse=press(0,'mouse');$('board').listeners.contextmenu(mouse);assertFlag(0);
+  // Fresh touch after a mouse action cycles normally.
+  let touch=press(0);compatibilityEvents.pointerup(touch);click(0,'mouse');assert(blanks.has(0)&&!flags.has(0));
+  // Rapid independent taps are not mistaken for duplicate compatibility events.
+  setup();for(let n=0;n<6;n++){touch=press(0);compatibilityEvents.pointerup(touch);click(0,'mouse')};assert(!flags.has(0)&&!blanks.has(0));
+  setup();touch=press(0);advanceCompatibilityClock(3000);compatibilityEvents.pointerup(touch);click(0,'mouse');assertFlag(0);
+  // Expired records or other target cells cannot override a click's own type.
+  setup();press(0);advanceCompatibilityClock(1501);click(0,'mouse');assert(blanks.has(0)&&!flags.has(0));
+  setup();press(0);click(1,'mouse');assert(blanks.has(1)&&!flags.has(1));
+  // Keyboard activation always follows the keyboard cycle, despite a mouse press.
+  setup();press(0,'mouse');click(0,'mouse',{detail:0});assertFlag(0);
+  // Touch-generated capabilities provide a fallback when press events are absent.
+  setup();click(0,'mouse',{sourceCapabilities:{firesTouchEvents:true}});assertFlag(0);
+  // Canceled gestures cannot turn a trailing compatibility click into a mark.
+  setup();touch=press(0);compatibilityEvents.pointercancel(touch);click(0,'mouse');assert.equal(flags.size,0);assert.equal(blanks.size,0);
+  touch=press(0);compatibilityEvents.pointerup(touch);click(0,'mouse');assertFlag(0);
+  // The next real legacy touch resets drag click suppression.
+  setup();suppressGestureClick=true;$('board').listeners.touchstart({...event(0),touches:[{}]});click(0,'mouse');assertFlag(0);
+  // Touch long-press context menus never add a flag by themselves.
+  setup();touch=press(0);$('board').listeners.contextmenu(event(0,'mouse'));click(0,'mouse');assert.equal(flags.size,0);assert.equal(blanks.size,0);
+  // SVG re-renders, cancellation, clearing and submission agree with state.
+  setup();mineClick(0);mineClick(8);assertFlag(0);assertFlag(8);renderBoard();assertFlag(0);submitAnswer();assert.equal(phase,'won');assertFlag(8);
+  phase='mine';ended=false;$('retry').onclick();assert.equal(flags.size,0);assert(!$('board').children[0].innerHTML);
+  applyPuzzle(fixture);
+ })()`);
+ assert(!html.includes('🚩'));assert(html.includes('.cell .flag-icon'));assert(html.includes('pointer-events:none'));
+ console.log(JSON.stringify({touchReportedAsMouse:'passed',legacyTouchAndDuplicateEvents:'passed',mixedInputs:'passed',vectorFlagAndSubmission:'passed'}));
+}
 async function main(){
  vm.runInContext(script,context,{filename:htmlPath});assert.equal(workers.length,0,'Opening page must not generate');
  run("assert.equal(phase,'empty');assert.equal(startTime,null);assert.equal(seed,'');assert.equal(pieces.length,0);assert.equal($('timer').textContent,'00:00');assert.equal($('seedLabel').textContent,'—');assert($('answer').disabled);assert($('share').disabled)");
@@ -241,6 +299,7 @@ async function main(){
  assert.equal(blobs.size,0);assert(workers.every(w=>w.closed));
  assert(!/generationDialog|id="difficulty"|DEFAULT_DENSITY/.test(html));
  await modeChecks(engine);
+ flagCompatibilityChecks();
  gestureChecks();
  console.log(JSON.stringify({generated,independentJointChecks:independentChecks,witnessChecks,mineTotals3x3:[...totals].sort(),workerLifecycle:'passed',timingAndEmptyState:'passed',doubleClick:'passed',manualSubmission:'passed'}));
 }

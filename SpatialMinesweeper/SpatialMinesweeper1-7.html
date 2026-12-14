@@ -206,6 +206,7 @@ input,select,textarea{background:#f3f8f4;border-color:#b9d0c2;color:#183f43}.err
 @media(max-width:759px){.topbar{gap:8px 7px}h1{font-size:27px;letter-spacing:3px;margin-top:1px}.title-center small{font-size:8px;letter-spacing:1px;margin-top:4px}.main-actions{margin-top:0}.panel{border-radius:14px}.hero{font-weight:600}}
 @media(max-width:360px){.topbar{column-gap:4px}.title-center small{font-size:7px;letter-spacing:.6px}h1{font-size:25px;letter-spacing:2px}}
 
+.cell .flag-icon{display:block;width:70%;height:70%;max-width:32px;max-height:32px;min-width:0;min-height:0;overflow:visible;pointer-events:none;user-select:none}
 </style>
 </head>
 <body>
@@ -689,11 +690,13 @@ function snapshot(){history.push(pieces.map(p=>({pos:p.pos?{...p.pos}:null})));i
 function tickStart(){if(startTime===null)startTime=Date.now()}
 function status(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}
 let toastTimer;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2400)}
+// Self-contained vector icon: no emoji fonts, external assets or layout-dependent text.
+const FLAG_SVG='<svg class="flag-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h13l-3.5 4L19 12H6Z" fill="#dc4c45"/><path d="M6 3v18M3 21h8" fill="none" stroke="#355650" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function renderBoard(){let occ=phase==='puzzle'||phase==='empty'?occupancy():null;$('board').replaceChildren();for(let i=0;i<TOTAL;i++){let b=document.createElement('button');b.className='cell';b.dataset.index=i;b.type='button';let label=`第${(i/N|0)+1}行，第${i%N+1}列`;
 if(phase==='puzzle'||phase==='empty'){if(phase==='empty')b.disabled=true;let o=occ[i];if(!o){b.classList.add('empty');b.setAttribute('aria-label',label+'，空位')}else{b.style.setProperty('--piece',pieceColor(o.piece.id));let tc=transformed(o.piece).map(c=>({x:c.x+o.piece.pos.x,y:c.y+o.piece.pos.y}));let x=i%N,y=i/N|0;for(let [side,dx,dy] of [['top',0,-1],['bottom',0,1],['left',-1,0],['right',1,0]])if(!tc.some(c=>c.x===x+dx&&c.y===y+dy))b.style.setProperty('border-'+side,'2px solid '+pieceColor(o.piece.id));b.classList.add('puzzle',o.value===null?'covered':'open');if(o.value!==null){b.textContent=o.value;b.classList.add('n'+o.value)}b.setAttribute('aria-label',label+'，碎片'+pieceName(o.piece.id)+(o.value===null?'，未揭格':'，数字'+o.value))}}
 else{const value=activeClues[i];let description='，未标记';
  if(value!==null){b.textContent=value;b.classList.add('open','n'+value);description='，初始数字'+value}
- else if(flags.has(i)){b.textContent='🚩';b.classList.add('covered');description='，标记为旗帜'}
+ else if(flags.has(i)){b.innerHTML=FLAG_SVG;b.classList.add('covered','flagged');description='，标记为旗帜'}
  else if(blanks.has(i)){b.classList.add('open');description='，标记为空白'}
  else b.classList.add('covered');
  b.setAttribute('aria-label',label+description);
@@ -801,7 +804,7 @@ function pickup(id){if(phase!=='puzzle'||!pieces[id]?.pos)return;cancelGesture()
 function beginMine(){
  if(!seed||!pieces.length)return;
  const occ=occupancy();if(occ.some(o=>!o))return;cancelGesture();
- activeClues=occ.map(o=>o.value);phase='mine';tickStart();flags=new Set();blanks=new Set();ended=false;finishTime=null;selected=null;
+ resetBoardInput();activeClues=occ.map(o=>o.value);phase='mine';tickStart();flags=new Set();blanks=new Set();ended=false;finishTime=null;selected=null;
  $('step1').classList.remove('active');$('step1').classList.add('done');$('step2').classList.add('active');
  $('boardTitle').textContent='扫雷作答';$('legendRight').textContent='触屏：旗 → 空 → 清除；鼠标：左空右旗';$('metricLabel').textContent='旗帜';
  $('piecesPanel').hidden=true;$('solvePanel').hidden=false;$('puzzleActions').hidden=true;$('mineActions').hidden=false;
@@ -833,7 +836,7 @@ function submitAnswer(){
 }
 function backToPuzzle(){
  if(!pieces.length)return;
- phase='puzzle';flags=new Set();blanks=new Set();activeClues=[];ended=false;finishTime=null;selected=null;history=[];
+ resetBoardInput();phase='puzzle';flags=new Set();blanks=new Set();activeClues=[];ended=false;finishTime=null;selected=null;history=[];
  $('piecesPanel').hidden=false;$('solvePanel').hidden=true;$('puzzleActions').hidden=false;$('mineActions').hidden=true;
  $('step1').classList.add('active');$('step1').classList.remove('done');$('step2').classList.remove('active');
  $('boardTitle').textContent='拼图区域';$('metricLabel').textContent='已覆盖';$('legendRight').textContent='碎片只能平移，不可旋转或镜像';
@@ -901,13 +904,54 @@ function updateGesture(e){
  if(e.cancelable)e.preventDefault();drag.preview.style.left=e.clientX+'px';drag.preview.style.top=e.clientY+'px';
  showGhost(pieces[drag.id],placementAtPointer(pieces[drag.id],e.clientX,e.clientY),drag.original?drag.id:null);
 }
-window.addEventListener('pointerdown',()=>{if(!drag)suppressGestureClick=false},true);
-let boardPointerType='';
+// Some mobile WebViews expose a real touch press followed by a mouse-like
+// compatibility click. The physical press wins over that click's pointerType.
+let boardInput=null,completedBoardTouch=null;
+const BOARD_INPUT_TTL=1500;
+function resetBoardInput(){boardInput=null;completedBoardTouch=null}
+function boardInputIndex(e){const el=e.target?.closest?.('[data-index]');return el?+el.dataset.index:null}
+function recentBoardInput(input,index){return !!input&&input.phase===phase&&Date.now()-input.at>=0&&Date.now()-input.at<=BOARD_INPUT_TTL&&(input.index===null||input.index===index)}
+function rememberBoardInput(kind,e,origin){
+ if(!['mouse','touch','pen'].includes(kind))return;
+ const index=boardInputIndex(e);
+ if(origin==='mouse'&&e.sourceCapabilities?.firesTouchEvents!==false&&((recentBoardInput(boardInput,index)&&['touch','pen'].includes(boardInput.kind))||recentBoardInput(completedBoardTouch,index)))return;
+ completedBoardTouch=null;boardInput={kind,index,phase,at:Date.now(),pointerId:e.pointerId??null,origin};
+ if(!drag)suppressGestureClick=false;
+}
+function releaseBoardInput(e){
+ if(!boardInput)return;
+ if(e.pointerId!==undefined&&boardInput.pointerId!==null&&e.pointerId!==boardInput.pointerId)return;
+ if(e.pointerId===undefined&&boardInputIndex(e)!==null&&boardInput.index!==null&&boardInputIndex(e)!==boardInput.index)return;
+ boardInput.at=Date.now();
+}
+function cancelBoardInput(e){
+ if(!boardInput)return;
+ if(e?.pointerId!==undefined&&boardInput.pointerId!==null&&e.pointerId!==boardInput.pointerId)return;
+ completedBoardTouch={...boardInput,at:Date.now(),canceled:true};boardInput=null;
+}
+function resolveBoardInput(e,index,keyboard=true){
+ if(keyboard&&e.detail===0){resetBoardInput();return 'keyboard'}
+ if(recentBoardInput(completedBoardTouch,index)&&!boardInput)return 'ignore';
+ const physical=recentBoardInput(boardInput,index)?boardInput:null;
+ const kind=physical?.kind||(e.sourceCapabilities?.firesTouchEvents?'touch':e.pointerType)||'unknown';
+ boardInput=null;
+ if(physical&&(kind==='touch'||kind==='pen'))completedBoardTouch={...physical,at:Date.now()};
+ else completedBoardTouch=null;
+ return kind;
+}
+window.addEventListener('pointerdown',e=>{if(e.isPrimary===false)return;resetBoardInput();if(!drag)suppressGestureClick=false},true);
+$('board').addEventListener('touchstart',e=>{
+ if(e.touches&&e.touches.length!==1){resetBoardInput();return}
+ rememberBoardInput('touch',e,'touch');
+},{passive:true});
+$('board').addEventListener('touchend',releaseBoardInput,{passive:true});
+$('board').addEventListener('touchcancel',cancelBoardInput,{passive:true});
+$('board').addEventListener('mousedown',e=>rememberBoardInput('mouse',e,'mouse'));
 $('board').addEventListener('click',e=>{
  if(consumeGestureClick(e))return;
  const el=e.target.closest('[data-index]');if(!el||!seed||generationJob)return;
  const i=+el.dataset.index;
- const pointerType=e.pointerType||boardPointerType;boardPointerType='';
+ const pointerType=resolveBoardInput(e,i);if(pointerType==='ignore')return;
  if(phase!=='puzzle')return mineClick(i,e.detail!==0&&pointerType==='mouse'?'blank':'cycle');
  const occupied=occupancy()[i];
  if(selected!==null&&!pieces[selected].pos){
@@ -921,14 +965,15 @@ $('board').addEventListener('click',e=>{
 $('board').addEventListener('contextmenu',e=>{
  if(phase!=='mine'&&phase!=='won')return;
  e.preventDefault();
- if(e.pointerType&&e.pointerType!=='mouse')return;
- const el=e.target.closest('[data-index]');if(el)mineClick(+el.dataset.index,'flag');
+ const el=e.target.closest('[data-index]');if(!el)return;
+ const kind=resolveBoardInput(e,+el.dataset.index,false);if(kind==='touch'||kind==='pen'||kind==='ignore')return;
+ mineClick(+el.dataset.index,'flag');
 });
 $('board').addEventListener('dblclick',e=>{if(consumeGestureClick(e)||phase!=='puzzle'||generationJob)return;const el=e.target.closest('[data-index]');if(!el)return;const occupied=occupancy()[+el.dataset.index];if(occupied){e.preventDefault();pickup(occupied.piece.id)}});
 $('tray').addEventListener('click',e=>{if(consumeGestureClick(e))return;const el=e.target.closest('[data-piece]');if(el&&phase==='puzzle'&&!generationJob)select(+el.dataset.piece)});
 $('tray').addEventListener('dblclick',e=>{if(consumeGestureClick(e))return;const el=e.target.closest('[data-piece]');if(el&&phase==='puzzle'&&!generationJob){e.preventDefault();pickup(+el.dataset.piece)}});
 $('board').addEventListener('pointerdown',e=>{
- boardPointerType=e.pointerType||'';
+ if(e.isPrimary!==false)rememberBoardInput(e.pointerType,e,'pointer');
  if(drag||phase!=='puzzle'||generationJob||e.isPrimary===false||e.button!==0)return;
  const el=e.target.closest('[data-index]');if(!el)return;
  if(selected!==null&&!pieces[selected].pos){const point=placementAtPointer(pieces[selected],e.clientX,e.clientY);if(point&&fits(pieces[selected],point.x,point.y))return}
@@ -937,15 +982,16 @@ $('board').addEventListener('pointerdown',e=>{
 $('tray').addEventListener('pointerdown',e=>{const el=e.target.closest('[data-piece]');if(el)startGesture(e,+el.dataset.piece,el)});
 window.addEventListener('pointermove',updateGesture,{passive:false});
 window.addEventListener('pointerup',e=>{
+ releaseBoardInput(e);
  if(!drag||e.pointerId!==drag.pointerId)return;
  updateGesture(e);const gesture=drag,point=placementAtPointer(pieces[gesture.id],e.clientX,e.clientY);cancelGesture();
  if(!gesture.moved)return;
  if(point){if(gesture.original)movePiece(gesture.id,point.x,point.y);else place(gesture.id,point.x,point.y)}
  else status(gesture.original?'未落在盘面内，碎片原位置已保留。':'未落在盘面内，碎片仍在碎片池。',true);
 });
-window.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pointerId)cancelGesture()});
+window.addEventListener('pointercancel',e=>{cancelBoardInput(e);if(drag&&e.pointerId===drag.pointerId)cancelGesture()});
 window.addEventListener('lostpointercapture',e=>{if(drag&&e.pointerId===drag.pointerId&&e.target===drag.source)cancelGesture()},true);
-window.addEventListener('blur',cancelGesture);
+window.addEventListener('blur',()=>{resetBoardInput();cancelGesture()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){e.preventDefault();cancelGesture()}});
 $('returnPiece').onclick=()=>{if(selected!==null&&pieces[selected].pos)pickup(selected)};
 $('undo').onclick=()=>{cancelGesture();const previous=history.pop();if(!previous)return;pieces.forEach((p,i)=>p.pos=previous[i].pos);selected=null;status('已撤销上一次放置或取回。');render()};
@@ -958,7 +1004,7 @@ function renderAnswers(){let owner=Array(TOTAL);for(let p of pieces.filter(p=>!p
 $('answer').onclick=()=>{assisted=true;renderAnswers();$('auto').hidden=phase!=='puzzle';$('answerDialog').showModal();renderBoard()};$('auto').onclick=()=>{cancelGesture();snapshot();selected=null;pieces.forEach(p=>{p.pos=p.isDecoy?null:{...p.home}});$('answerDialog').close();status('已按参考答案拼好，点击“进入扫雷”开始作答。（本轮已使用辅助）');render()};
 $('help').onclick=()=>$('helpDialog').showModal();for(let el of document.querySelectorAll('[data-close]'))el.onclick=()=>$(el.dataset.close).close();
 function reset(){
- cancelGesture();suppressGestureClick=false;
+ cancelGesture();resetBoardInput();suppressGestureClick=false;
  phase=seed?'puzzle':'empty';selected=null;carouselIndex=0;history=[];flags=new Set();blanks=new Set();activeClues=[];ended=false;assisted=false;
  startTime=seed?Date.now():null;finishTime=null;
  pieces.forEach(p=>p.pos=null);order=trayOrder.slice();if(showSingle()&&order.length)selected=order[0];
