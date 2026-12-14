@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#edf5f2">
+<title>拼图扫雷 · Spatial Minesweeper</title>
+<style>
+:root {
+  color-scheme:dark;
+  --size:5;
+  --navy:#172a45;
+  --panel:#203651;
+  --well:#14263e;
+  --line:rgba(176,202,233,.23);
+  --text:#edf4ff;
+  --muted:#a9bfdb;
+  --blue:#4388f5;
+  --green:#44dc98;
+  --board-border:3px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;color:inherit;background:#294361;border:1px solid var(--line);border-radius:10px;min-height:38px;padding:7px 12px}
+button:hover{background:#365578}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #8dbaff;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#367be9;border-color:#78a9f7;font-weight:750;color:white}
+button.primary:hover{background:#4a8cf4}
+[hidden]{display:none!important}
+.app{width:min(1040px,calc(100% - 36px));margin:auto;padding:20px 0 22px}
+.page-nav{display:flex;align-items:center;margin-bottom:12px}
+.home-link{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;background:#253d5a;color:#d8e7fb;text-decoration:none;font-size:12px;line-height:1.5}
+.home-link svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.home-link:hover{background:#365578}
+.home-link:focus-visible{outline:2px solid #8dbaff;outline-offset:3px}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:12px;margin-bottom:16px}
+.icon-group{display:flex;gap:8px}
+.icon-group.right{justify-self:end}
+.icon{width:47px;height:47px;display:grid;place-items:center;padding:0;border-radius:14px;background:#253d5a}
+.icon svg{width:21px;height:21px;stroke:#d8e7fb;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.icon.accent svg{stroke:#f4ce83}
+.title-center{text-align:center;min-width:0}
+h1{margin:0 0 12px;font-size:clamp(28px,4vw,40px);font-weight:880;line-height:1.15;letter-spacing:.07em}
+.main-actions{display:flex;gap:10px;justify-content:center}
+.hero{font-size:15px;font-weight:830;min-width:136px;min-height:42px;border:none;border-radius:12px;box-shadow:inset 0 1px #ffffff38,0 5px 12px #0003}
+.hero.start{background:#49db9b;color:#0e3027}
+.hero.specify{background:#609ffb;color:#112a4c}
+.hero:hover{filter:brightness(1.08)}
+.dashboard{padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--well);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.steps,.metrics,.metric{display:flex;align-items:center}
+.steps{gap:8px}
+.step{color:var(--muted);white-space:nowrap;padding:4px 10px;border:1px solid transparent;border-radius:8px;font-size:12px}
+.step.active{background:#274a73;border-color:#4873a6;color:#edf6ff;font-weight:750}
+.step.done{color:#90e0b6}
+.step-line{width:12px;height:1px;background:var(--line)}
+.metrics{gap:16px;font-variant-numeric:tabular-nums}
+.metric{gap:6px;white-space:nowrap}
+.metric span,.small{font-size:12px;color:var(--muted)}
+.metric strong{font-size:13px;font-weight:750}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.panel{min-width:0;padding:15px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px #06152730,inset 0 1px #ffffff0a}
+.board-head-info{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-height:30px}.board-head-info button{min-height:28px;padding:2px 8px;font-size:11px}#generationStatus:empty{display:none}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+h2{font-size:16px;margin:0;font-weight:800}
+.board-well{border:1px solid #344d6a;border-radius:12px;padding:8px 10px 10px;background:#11233b}
+.board-wrap{max-width:440px;margin:auto}
+.board-frame{display:grid;grid-template-columns:16px minmax(0,1fr);gap:5px}
+.coord,.row-coord{display:grid;place-items:center;color:#a3b9d3;font-size:10px;font-variant-numeric:tabular-nums}
+.coord{grid-template-columns:repeat(var(--size),minmax(0,1fr));margin-left:21px;padding:0 var(--board-border) 4px}
+.row-coord{grid-template-rows:repeat(var(--size),minmax(0,1fr));padding:var(--board-border) 0}
+.board,.answer-grid{display:grid;grid-template-columns:repeat(var(--size),minmax(0,1fr));grid-template-rows:repeat(var(--size),minmax(0,1fr));aspect-ratio:1}
+.board{width:100%;min-width:0;overflow:hidden;border:var(--board-border) solid #718ba9;border-radius:5px;background:#dae3ed;touch-action:manipulation;user-select:none;container-type:inline-size}
+.cell,.answer-grid span{display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;padding:0;border:1px solid #c2cfdd;border-radius:0;background:#e4ecf4;color:#19314f;font-weight:800;line-height:1}
+.cell{font-size:min(37px,calc(57cqi / var(--size)))}
+.cell.covered,.mini-cell.closed{background:#b9ccdf;border-color:#93adc9;box-shadow:inset 0 1px #ffffff80}
+.cell.open,.mini-cell{background:#f1f6fc}
+.cell.boom{background:#edbdba}
+.cell:hover{filter:brightness(.96)}
+.cell.ghost-ok{background:#b4e0d0;box-shadow:inset 0 0 0 2px #347c64}
+.cell.ghost-bad{background:#f0c7bd;box-shadow:inset 0 0 0 2px #ad6254}
+.n0{color:#526982!important}.n1{color:#255ba0!important}.n2{color:#21724a!important}.n3{color:#a23b31!important}.n4{color:#6440a1!important}.n5{color:#994e24!important}.n6{color:#137372!important}.n7{color:#473b5e!important}.n8{color:#434c65!important}
+.legend{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-top:8px}
+.board-foot{margin-top:10px;display:flex;justify-content:center;gap:7px}
+.board-foot .primary{flex:1}
+.progress-track{height:3px;background:#314a68;border-radius:3px;overflow:hidden;margin-top:10px}
+#progressFill{height:100%;background:var(--green)}
+.status{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--well);color:#cadbf0;border-radius:9px;min-height:36px;padding:7px 9px;margin-top:9px;font-size:12px}
+.status::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#86a9d4}
+.status.error{border-color:#b57958;color:#ffd8b2}.status.error::before{background:#efb178}
+.side-panel{min-width:0}
+.selected-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:var(--well);border:1px solid var(--line);border-radius:9px;margin-bottom:9px}
+.selected-note{margin:0;color:#ccdef3;font-size:12px}
+.tool-row{display:flex;gap:5px}
+.tool-row button{min-height:32px;min-width:33px;padding:2px 7px;font-size:16px}
+.tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0;max-height:min(420px,57vh);overflow:auto;padding:3px;scrollbar-width:thin}
+.piece-card{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;min-width:0;min-height:85px;padding:6px;background:#182e49;border-color:#455e7c;border-radius:9px;cursor:grab}
+.piece-card:hover{background:#233e5e}
+.piece-card.selected{border-color:var(--piece);box-shadow:0 0 0 1px var(--piece)}
+.piece-card.placed .mini{opacity:.44}
+.piece-title{display:flex;justify-content:space-between;align-items:center;gap:2px;width:100%;font-size:11px;white-space:nowrap;color:#e7f0fb}
+.piece-title>span:first-child{color:color-mix(in srgb,var(--piece) 66%,white);font-weight:750}
+.piece-state{font-size:9px;background:#294361;border-radius:4px;padding:1px 4px;color:#c7daef}
+.mini{display:grid;grid-template-columns:repeat(var(--w),var(--mini));grid-template-rows:repeat(var(--h),var(--mini));margin:auto;pointer-events:none}
+.mini-cell{display:grid;place-items:center;width:var(--mini);height:var(--mini);min-width:0;min-height:0;overflow:hidden;border:1px solid #a6b9ce;font:bold clamp(7px,calc(var(--mini) * .7),18px)/1 system-ui,sans-serif}
+.note{color:var(--muted);font-size:11px;margin:8px 0 0}
+.piece-switch,.carousel-arrow,.piece-position{display:none}
+.single-view .piece-picker{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:7px;align-items:center}
+.single-view .tray{grid-template-columns:minmax(0,1fr);max-height:none;overflow:visible}
+.single-view .piece-card{min-height:118px;width:min(100%,230px);margin:auto}
+.single-view .carousel-arrow{display:grid;place-items:center;font-size:23px;height:38px;padding:0}
+.single-view .piece-position{display:block;text-align:center;margin:3px 0 0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.mode-switch{display:flex;gap:6px}
+.mode-switch button{flex:1}
+.mode-switch button.active{background:#385e8e;border-color:#7eaded}
+.play-info{padding:11px;background:var(--well);border:1px solid var(--line);border-radius:10px;margin-top:11px;color:#c8dbf2;font-size:12px}
+.play-info h3{margin:0 0 6px;color:var(--text);font-size:14px}
+.play-info p{margin:4px 0}
+dialog{width:min(510px,calc(100% - 24px));max-height:calc(100dvh - 24px);position:relative;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:17px;background:#202f47;color:var(--text);box-shadow:0 20px 74px #0008}
+dialog::backdrop{background:#07101fc2;backdrop-filter:blur(4px)}
+dialog h2{text-align:center;font-size:21px;margin:0 32px 17px}
+dialog .close{position:absolute;right:10px;top:10px;width:32px;min-height:32px;padding:0;font-size:20px}
+dialog p,dialog li{color:#c1d3eb}
+dialog ol{padding-left:21px}
+dialog li{margin-bottom:9px}
+#settingsMode{font-weight:750;border-color:#6992bd}#settingsMode[aria-checked="true"]{background:#385e8e;border-color:#7eaded}
+.settings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,178px);gap:13px 12px;align-items:center}
+.setting-label{font-size:14px;font-weight:760;display:block}
+.setting-help,#settingsPreview{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+input,select,textarea{width:100%;min-width:0;color:var(--text);border:1px solid #526b89;background:#112138;border-radius:9px;padding:8px 9px}
+.setting-input{height:40px}
+.input-row{display:flex;gap:5px}.input-row button{flex:none;padding:4px 7px;font-size:11px}
+.modal-actions{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.error-text{font-size:12px;color:#ffc5a6}
+.answer-grid{margin:8px auto 14px;width:min(100%,350px);border:2px solid #728aa6;border-radius:4px;overflow:hidden}
+.answer-grid .mine{background:#eec7c1;color:#963931}.answer-grid .group{color:#101e30}
+.toast,.drag-label{position:fixed;z-index:10;background:#10223b;color:#fff;border:1px solid #486b93;box-shadow:0 4px 18px #0004;border-radius:9px;padding:7px 12px;font-size:12px}
+.toast{bottom:18px;left:50%;transform:translateX(-50%);max-width:90%;text-align:center;white-space:nowrap}
+.drag-label{pointer-events:none}
+.board[data-phase="puzzle"]{touch-action:none}
+.cell.piece-selected{box-shadow:inset 0 0 0 2px #4388f5}
+.cell.drag-source{opacity:.35}
+.drag-preview{position:fixed;z-index:30;display:grid;transform:translate(-50%,-50%);pointer-events:none;opacity:.78;filter:drop-shadow(0 5px 8px #0005)}
+.drag-preview-cell{display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--piece);background:#f1f6fc;color:#19314f;font-weight:800;font-size:clamp(12px,3vw,30px);line-height:1}
+.drag-preview-cell.closed{background:#b9ccdf}
+@media (min-width:760px) and (max-height:830px){.board-wrap{max-width:clamp(265px,calc(100dvh - 406px),400px)}.app{padding-top:13px}}
+@media (max-width:759px){
+ .app{width:min(515px,calc(100% - 20px));padding:10px 0 15px}
+ .topbar{gap:4px;margin-bottom:9px;position:relative;grid-template-columns:auto minmax(0,1fr) auto}
+ .icon-group{gap:4px}.icon{width:34px;height:36px;min-height:36px;border-radius:10px}.icon svg{width:17px;height:17px}
+ h1{font-size:24px;margin:4px 0 0;white-space:nowrap}
+ .main-actions{grid-column:1/-1;margin-top:5px}.hero{min-height:36px;min-width:116px;font-size:13px}
+ .dashboard{padding:7px;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+ .steps{gap:3px}.step{font-size:10px;padding:3px 5px}.step-line{width:7px}
+ .metrics{gap:7px}.metric{gap:3px}.metric span{font-size:9px}.metric strong{font-size:11px}
+ .layout{grid-template-columns:minmax(0,1fr);gap:8px}
+ .panel{padding:8px;border-radius:12px}.board-head-info{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-height:30px}.board-head-info button{min-height:28px;padding:2px 8px;font-size:11px}#generationStatus:empty{display:none}
+.panel-head{margin-bottom:6px}h2{font-size:14px}.small{font-size:10px}
+ .board-well{padding:4px 5px 6px}.board-wrap{max-width:370px}
+ .board-frame{grid-template-columns:10px minmax(0,1fr);gap:3px}.coord{margin-left:13px;padding-bottom:2px}
+ .coord,.row-coord{font-size:8px}
+ .legend{font-size:9px;margin-top:5px}
+ .board-foot{gap:5px;margin-top:7px}.board-foot button{min-height:32px;padding:4px 7px;font-size:11px}
+ .progress-track{margin-top:6px}.status{margin-top:6px;padding:4px 7px;min-height:28px;font-size:10px}
+ .selected-tools{padding:4px 6px;margin-bottom:5px}.tool-row button{min-height:30px}
+ .tray{gap:5px;max-height:none;overflow:visible}
+ .piece-card{min-height:77px;padding:5px}.piece-title{font-size:10px}
+ .piece-switch{display:inline-flex;align-items:center;gap:5px;border:0;background:none;font-size:10px;padding:0;min-height:30px;color:#c4d6ec}
+ .piece-switch:hover{background:none}
+ .switch-track{width:27px;height:15px;display:block;border-radius:12px;background:#425d7d;padding:2px;position:relative}
+ .switch-track::before{content:"";display:block;height:11px;width:11px;background:#eef6ff;border-radius:50%;transition:transform .15s}
+ .piece-switch[aria-checked="true"] .switch-track{background:#478bf2}
+ .piece-switch[aria-checked="true"] .switch-track::before{transform:translateX(12px)}
+ .piece-switch[aria-checked="true"] .all-text,.piece-switch[aria-checked="false"] .single-text{color:#a9bdd7}
+ .piece-switch[aria-checked="true"] .single-text,.piece-switch[aria-checked="false"] .all-text{color:#fff;font-weight:800}
+ .app:has(.single-view) .board-wrap{max-width:clamp(210px,calc(100dvh - 552px),370px)}
+ .note{margin-top:5px}.mobile-hide{display:none}
+ dialog{padding:16px 12px}#settingsMode{font-weight:750;border-color:#6992bd}#settingsMode[aria-checked="true"]{background:#385e8e;border-color:#7eaded}
+.settings-grid{grid-template-columns:minmax(0,1fr) minmax(100px,135px)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.main-actions{grid-column:1/-1}
+@media(min-width:760px){.topbar{row-gap:0}}
+#shareText{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:90px;resize:vertical}
+
+/* Bright paper and jade palette, matching the companion games' title rhythm. */
+:root{color-scheme:light;--navy:#f0f6f3;--panel:#ffffff;--well:#edf5f0;--line:#d6e5de;--text:#183f43;--muted:#627d78;--blue:#247d76;--green:#4ca88c}
+body{background:radial-gradient(ellipse at 0 0,#dceee8 0,transparent 45%),radial-gradient(ellipse at 100% 70%,#f5edda 0,transparent 48%),var(--navy);min-height:100vh}
+button{background:#f3f8f4;border-color:#ccdfd5}button:hover{background:#e9f3ed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#65b7ad}
+button.primary,.hero.start{background:#247d76;border-color:#247d76;color:#fff}button.primary:hover,.hero.start:hover{background:#1c6c65}
+.hero{font-weight:600;box-shadow:0 4px 12px #247d7617;letter-spacing:1px}.hero.specify{background:#d9edf9;border:1px solid #b4d7ea;color:#173e58}
+.home-link,.icon{background:#ffffffa8;border:1px solid #ccdeda;color:var(--text)}.home-link:hover,.icon:hover{background:#fff}.icon svg{stroke:var(--text)}.icon.accent svg{stroke:#a87832}
+.topbar{gap:10px 12px}h1{font-size:36px;font-weight:700;letter-spacing:5px;line-height:1.15;margin:0}.title-center small{display:block;margin-top:6px;font-size:9px;letter-spacing:2px;color:var(--muted);white-space:nowrap}.main-actions{margin-top:0}
+.dashboard{background:#ffffffa8}.step.active{background:#e0f0e8;border-color:#acd3c0;color:#22634f}.step.done{color:#277c5b}
+.panel{border-color:#fff;border-radius:18px;box-shadow:0 12px 40px #204f4210}.board-well{background:#edf5f1;border-color:#d5e5dc}.coord,.row-coord{color:#6c8584}
+.board{border-color:#83a79c;background:#eef5ee}.cell,.answer-grid span{background:#f5f8ee;border-color:#c7dbd1;color:#183f43}.cell.covered,.mini-cell.closed{background:#cee3d9;border-color:#a3c1b4}.cell.open,.mini-cell{background:#fffef8}.cell.empty{background:#f5f8ee}
+.cell.ghost-ok{background:#bce6ce;box-shadow:inset 0 0 0 2px #277957}.cell.ghost-bad{background:#f6d3c9;box-shadow:inset 0 0 0 2px #ad6254}.cell.piece-selected{box-shadow:inset 0 0 0 2px #247d76}
+.progress-track{background:#e0ede5}.status{color:#456960;background:#f0f7f2}.status::before{background:#62a48c}.status.error{background:#fff5eb;border-color:#ddba8f;color:#885222}.status.error::before{background:#bf8a4a}
+.selected-note,.play-info{color:#456960}.piece-card{background:#fbfdf9;border-color:#d2e1d7}.piece-card:hover{background:#f0f7ef}.piece-title{color:#294d44}.piece-title>span:first-child{color:color-mix(in srgb,var(--piece) 70%,#183f43)}.piece-state{background:#e7f0e8;color:#59756a}.mini-cell{border-color:#a8c3b5}
+.play-info{background:#f1f7f2}.piece-switch{color:#58766d}.switch-track{background:#bdcfc5}.piece-switch[aria-checked="true"] .switch-track{background:#247d76}.piece-switch[aria-checked="true"] .all-text,.piece-switch[aria-checked="false"] .single-text{color:#6c8584}.piece-switch[aria-checked="true"] .single-text,.piece-switch[aria-checked="false"] .all-text{color:#183f43}
+dialog{background:#fff;border-color:#dde9e3;border-radius:22px;box-shadow:0 20px 100px #173f4330}dialog::backdrop{background:#183f4366}dialog p,dialog li{color:#587570}dialog .close{background:#edf4f0;color:#587570}
+input,select,textarea{background:#f3f8f4;border-color:#b9d0c2;color:#183f43}.error-text{color:#a24b31}#settingsMode{background:#f3f8f4;border-color:#b9d0c2}#settingsMode[aria-checked="true"]{background:#dcefe7;border-color:#83bda5}
+.answer-grid{border-color:#83a79c}.toast{background:#183f43;color:#fff;border-color:#365e55;box-shadow:0 5px 30px #12362f25;white-space:normal}.drag-preview-cell{background:#fffef8;color:#183f43}.drag-preview-cell.closed{background:#cee3d9}
+@media(max-width:759px){.topbar{gap:8px 7px}h1{font-size:27px;letter-spacing:3px;margin-top:1px}.title-center small{font-size:8px;letter-spacing:1px;margin-top:4px}.main-actions{margin-top:0}.panel{border-radius:14px}.hero{font-weight:600}}
+@media(max-width:360px){.topbar{column-gap:4px}.title-center small{font-size:7px;letter-spacing:.6px}h1{font-size:25px;letter-spacing:2px}}
+
+</style>
+</head>
+<body>
+<main class="app">
+<nav class="page-nav" aria-label="页面导航"><a class="home-link" id="homeLink" href="../index.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg><span>返回首页</span></a></nav>
+<header class="topbar">
+  <nav class="icon-group" aria-label="设置与规则"><button class="icon" id="settings" title="题目设置" aria-label="题目设置"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#f0f6f3"/><circle cx="16" cy="17" r="3" fill="#f0f6f3"/></svg></button><button class="icon" id="help" title="游戏规则" aria-label="游戏规则"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 0 1 5.2 0c0 2-2.6 2.2-2.6 4M12 17h.01"/></svg></button></nav>
+  <div class="title-center"><h1>拼图扫雷</h1><small>MINESWEEPER · 空间逻辑游戏</small></div>
+  <nav class="icon-group right" aria-label="分享与答案"><button class="icon" id="share" title="分享本题" aria-label="分享本题"><svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 11a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6"/></svg></button><button class="icon accent" id="answer" title="查看本题答案" aria-label="查看本题答案"><svg viewBox="0 0 24 24"><path d="M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7M8 15h8v4H8zM10 22h4M9 8c0-2 1-3 3-3"/></svg></button></nav>
+  <div class="main-actions"><button class="hero start" id="newPuzzle">随机新题</button><button class="hero specify" id="specify">指定编号</button></div>
+</header>
+<div class="dashboard">
+  <div class="steps"><span class="step active" id="step1">拼合盘面</span><span class="step-line" aria-hidden="true"></span><span class="step" id="step2">扫雷解答</span></div>
+  <div class="metrics">
+    <div class="metric"><span>题号</span><strong id="seedLabel"></strong></div>
+    <div class="metric"><span>盘面</span><strong id="gridLabel"></strong></div>
+    <div class="metric"><span id="metricLabel">已放碎片</span><strong id="progress"></strong></div>
+    <div class="metric"><span>用时</span><strong id="timer">00:00</strong></div>
+  </div>
+</div>
+<div class="layout">
+<section class="panel board-panel">
+  <div class="panel-head"><h2 id="boardTitle">拼图区域</h2><div class="board-head-info"><span class="small" id="boardSub"></span><span id="generationStatus" class="small" role="status" aria-live="polite"></span><button id="cancelGeneration" hidden>取消</button></div></div>
+  <div class="board-well"><div class="board-wrap">
+    <div class="coord" id="colCoord" aria-hidden="true"></div>
+    <div class="board-frame"><div class="row-coord" id="rowCoord" aria-hidden="true"></div><div class="board" id="board" role="group"></div></div>
+  </div></div>
+  <div class="legend"><span id="sizeLegend"></span><span id="legendRight"></span></div>
+  <div class="board-foot" id="puzzleActions"><button id="undo">↶ 撤销</button><button id="clear">全部取回</button><button class="primary" id="continueMine" disabled>进入扫雷</button></div>
+  <div class="board-foot" id="mineActions" hidden><button id="backToPuzzle">返回拼图</button><button id="retry">清空标记</button><button class="primary" id="verify">提交答案</button></div>
+  <div class="progress-track" aria-hidden="true"><div id="progressFill"></div></div>
+  <div class="status" id="status" role="status"></div>
+</section>
+<div class="side-panel">
+  <section class="panel pieces-panel" id="piecesPanel">
+    <div class="panel-head">
+      <h2>碎片池</h2>
+      <button type="button" class="piece-switch" id="pieceMode" role="switch" aria-checked="false" aria-label="单块显示"><span class="all-text">全显</span><span class="switch-track" aria-hidden="true"></span><span class="single-text">单块</span></button>
+    </div>
+    <div class="selected-tools"><p class="selected-note" id="selection"></p>
+      <div class="tool-row"><button id="returnPiece" title="取回选中碎片" aria-label="取回选中碎片">⤴</button></div>
+    </div>
+    <div class="piece-picker">
+      <button class="carousel-arrow" type="button" id="previousPiece" aria-label="上一块碎片">‹</button>
+      <div class="tray" id="tray" aria-label="碎片选择栏"></div>
+      <button class="carousel-arrow" type="button" id="nextPiece" aria-label="下一块碎片">›</button>
+    </div>
+    <p class="piece-position" id="piecePosition" aria-live="polite"></p>
+    <p class="note">选择碎片后，以外接框中心对准落点。<span class="mobile-hide"> 可拖放，也可在盘面内拖动调整。</span></p>
+  </section>
+<section class="panel" id="solvePanel" hidden><div class="panel-head"><h2>扫雷作答</h2></div><div class="play-info"><h3>标记与快捷操作</h3><p>触屏或键盘：未标记 → 旗帜 → 空白 → 未标记。鼠标左键标空白，右键标旗帜；再次使用同一按键可撤销标记。</p><p>当数字周围八格的旗帜数量与数字一致时，点击该数字可将周围剩余非数字、非旗帜格标为空白。数字本身不会改变。</p><p>空白与旗帜仅表示你的判断，作答过程中不会自动核对。初始数字表示周围八格的雷数，包括斜角。</p><p id="solveHint"></p></div><div class="play-info"><h3>你的标记</h3><p id="solveProgress"></p><p id="assistance"></p></div></section>
+</div></div>
+</main>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <button class="close" data-close="settingsDialog" type="button" aria-label="关闭">×</button>
+  <h2 id="settingsTitle">题目设置</h2>
+  <form id="settingsForm" novalidate>
+    <div class="settings-grid">
+      <div><label class="setting-label" for="settingsSize">盘面大小</label><small class="setting-help">正方形盘面，默认 5 × 5。</small></div>
+      <select class="setting-input" id="settingsSize"></select>
+      <div><label class="setting-label" for="settingsMode">碎片大小模式</label><small class="setting-help">等大：格数相同；不等：格数不全相同。</small></div>
+      <button type="button" id="settingsMode" role="switch" aria-checked="false" aria-label="不等模式" value="equal">等大模式</button>
+      <div><label class="setting-label" for="settingsPieces">碎片块数</label><small class="setting-help" id="pieceLimit"></small></div>
+      <select class="setting-input" id="settingsPieces" aria-describedby="pieceLimit"></select>
+      <div><label class="setting-label" for="settingsDecoys">干扰块数</label><small class="setting-help">0–26 块，默认 0；不参与目标答案。</small></div>
+      <input class="setting-input" id="settingsDecoys" type="number" min="0" max="26" value="0" step="1" inputmode="numeric">
+    </div>
+    <p id="settingsPreview"></p>
+    <p id="settingsError" class="error-text" role="alert"></p>
+    <div class="modal-actions"><button type="button" data-close="settingsDialog">取消</button><button class="primary" id="applySettings" type="submit">保存设置</button></div>
+  </form>
+</dialog>
+<dialog id="helpDialog"><button class="close" data-close="helpDialog" aria-label="关闭">×</button><h2>先拼图，再标记雷位</h2><ol><li><strong>按需生成。</strong>初始或保存新参数后为空盘。点击“随机新题”，或通过“指定编号”输入编号生成。题目显示后立即计时，雷数由题面随机确定。</li><li><strong>拼合盘面。</strong>碎片只能平移，不可旋转、镜像、重叠或越界。选择碎片后以外接框中心对准落点。鼠标、触控笔和触屏均可拖放，也可直接拖动盘面上的碎片调整位置；非法落点保留原位置。</li><li><strong>快速撤回。</strong>已放置碎片单击选中、双击撤回，盘面与碎片池均支持；也可使用取回按钮或撤销。撤回后取消选中，需要主动选择后再放置。</li><li><strong>干扰碎片。</strong>有干扰块时不必使用全部碎片。每个干扰块都能参与一种完整拼法，并在不同雷数下有扫雷解，但不能参与目标雷数的有效答案。铺满后继续停留在拼图阶段，点击“进入扫雷”才开始作答；需要调整可返回拼图。</li><li><strong>标记并提交。</strong>触屏或键盘点击非数字格，依次标为旗帜、空白、未标记；鼠标左键标空白，右键标旗帜，再次使用同一按键可撤销。数字周围八格的旗帜数量与数字一致时，点击数字可将周围剩余非数字、非旗帜格标为空白。快捷操作仅依据当前旗帜，不保证判断正确。只有初始数字提供线索；标记过程不自动核对。点击“提交答案”才检查旗帜是否符合数字和目标雷数，不需要标完空白。</li></ol><p>默认等大模式，每块面积严格相同，碎片数必须整除盘面格数；不等模式下各块面积不全相同，不能全部为单格。两种模式均保持碎片连通、只能平移。</p><p>雷数范围为总格数的 15%–60%，下限向上取整、上限向下取整；3×3 可遇到 2–5 颗雷。目标雷数下只有一种数字布局及雷位组合；相同内容碎片的编号互换视为等价。</p><p>1-7 版本内，相同编号、规格、碎片大小模式、基础碎片数及干扰块数可复现同题。严格验证超限时需更换编号或调整参数，不会降低唯一性要求。</p><p>手机支持全部或单块显示；灯泡中有参考拼法与雷位，使用后记录“已使用辅助”。</p></dialog>
+<dialog id="seedDialog" aria-labelledby="seedTitle"><button class="close" data-close="seedDialog" aria-label="关闭">×</button><h2 id="seedTitle">指定编号</h2><form id="seedForm" novalidate><label for="specifiedSeed">题目编号（1–6 位字母或数字）</label><input id="specifiedSeed" maxlength="6" autocomplete="off" inputmode="text" style="text-transform:uppercase"><p id="seedError" class="error-text" role="alert"></p><div class="modal-actions"><button type="button" data-close="seedDialog">取消</button><button class="primary" type="submit">生成题目</button></div></form></dialog>
+<dialog id="answerDialog"><button class="close" data-close="answerDialog" aria-label="关闭">×</button><h2>本题参考答案</h2><p>碎片参考布局：同一字母表示同一块。</p><div class="answer-grid" id="partitionAnswer"></div><p>完整雷区：红色符号表示地雷，其余仅保留初始数字与安全空白格。</p><div class="answer-grid" id="mineAnswer"></div><button class="primary" id="auto">按答案拼好</button><p class="small">查看答案后，本轮将记录“已使用辅助”。</p></dialog>
+<dialog id="challengeDialog" aria-labelledby="challengeTitle">
+  <h2 id="challengeTitle">尝试挑战本题？</h2>
+  <p>打开分享的题目，开始你的挑战。</p>
+  <div class="modal-actions"><button class="" id="declineChallenge">取消</button><button class="primary" id="acceptChallenge">开始挑战</button></div>
+</dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">分享本题</h2>
+  <p>复制下面的题目链接，发给朋友即可挑战同一道题。</p>
+  <textarea id="shareText" readonly aria-label="本题分享链接"></textarea>
+  <div class="modal-actions"><form method="dialog"><button class="">关闭</button></form></div>
+</dialog>
+<div class="toast" id="toast" hidden role="status"></div>
+<script>
+
+
+'use strict';
+const DEFAULT_SIZE=5, MAX_DECOYS=26;
+const MIN_SIZE=3, MAX_SIZE=12, MAX_PIECES=26;
+const maxPieces=size=>Math.min(size*size,MAX_PIECES);
+function allowedPieceCounts(size,mode){return Array.from({length:maxPieces(size)-1},(_,i)=>i+2).filter(parts=>mode==='equal'?size*size%parts===0:parts<size*size)}
+
+let N=DEFAULT_SIZE, TOTAL=N*N, pieceCount=N, decoyCount=0, sizeMode='equal';
+const COLORS=['#33869b','#c28a32','#8e76b1','#3b9576','#c46d82','#647eb7','#c17b50','#829b3d','#b370a9','#419f9f'];
+const pieceColor=id=>COLORS[id]??`hsl(${(id*137.5)%360} 70% 64%)`;
+const pieceName=id=>{let label='';for(let n=id+1;n>0;n=Math.floor((n-1)/26))label=String.fromCharCode(65+(n-1)%26)+label;return label};
+const $=id=>document.getElementById(id);
+const PUBLIC_GAME_URL = 'https://steven-xie-x.github.io/SXGames3/SpatialMinesweeper/SpatialMinesweeper1-7.html';
+function publicPuzzleLink(params) {
+  const link = new URL(PUBLIC_GAME_URL);
+  link.search = params.toString();
+  return link.href;
+}
+async function copyPuzzleLink(params) {
+  const link = publicPuzzleLink(params);
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('题目链接已复制');
+  } catch {
+    const field = $('shareText');
+    field.value = link;
+    $('shareDialog').showModal();
+    field.select();
+  }
+}
+function clearChallengeLink() {
+  if (!window.location || !window.history) return;
+  const url = new URL(window.location.href);
+  for (const key of ['v', 'id', 'size', 'parts', 'decoys', 'mode', 'level', 'rows', 'example', 'board']) {
+    url.searchParams.delete(key);
+  }
+  window.history.replaceState(null, '', url.href);
+}
+function offerPuzzleChallenge(parse, start) {
+  if (!window.location?.search) return;
+  const query = new URLSearchParams(window.location.search);
+  if (![...query.keys()].some(key => ['v', 'id', 'example', 'board'].includes(key))) return;
+  const unique = [...query.keys()].every(key => query.getAll(key).length === 1);
+  const challenge = unique ? parse(query) : null;
+  if (!challenge) {
+    toast('题目链接无效或版本不受支持，已保留当前题目。');
+    clearChallengeLink();
+    return;
+  }
+  const dialog = $('challengeDialog');
+  dialog.showModal();
+  $('declineChallenge').focus();
+  $('declineChallenge').onclick = () => {
+    dialog.close();
+    clearChallengeLink();
+  };
+  dialog.addEventListener('cancel', clearChallengeLink, {once: true});
+  $('acceptChallenge').onclick = () => {
+    dialog.close();
+    start(challenge);
+  };
+}
+function parseMinesweeperChallenge(query) {
+ const requestedId = query.get('id')?.trim() ?? '';
+ if (query.get('v') !== '1-7' || !/^[A-Za-z0-9]{1,6}$/.test(requestedId)) return null;
+ const id = requestedId.toUpperCase();
+ if (!['size', 'parts', 'decoys'].every(key => /^\d{1,2}$/.test(query.get(key) ?? ''))) return null;
+ const size = Number(query.get('size')), parts = Number(query.get('parts')), decoys = Number(query.get('decoys'));
+ if (size < MIN_SIZE || size > MAX_SIZE || parts < 2 || parts > maxPieces(size) || decoys > MAX_DECOYS) return null;
+ const mode=query.get('mode')??'equal';
+ if(!['equal','unequal'].includes(mode)||!allowedPieceCounts(size,mode).includes(parts))return null;
+ return {id, size, parts, decoys, mode};
+}
+// 本地首页位于相邻的“首页”文件夹；线上首页位于网站根目录。
+if(window.location?.protocol==='file:')$('homeLink').href='../首页/index.html';
+let seed='', mineCount=null, mines=new Set(), clues=[], pieces=[], activeClues=[], trayOrder=[];
+let phase='empty',selected=null,flags=new Set(),blanks=new Set(),ended=false,assisted=false,history=[],startTime=null,finishTime=null,drag=null;
+const neighbors=i=>{let a=[],r=i/N|0,c=i%N;for(let y=Math.max(0,r-1);y<=Math.min(N-1,r+1);y++)for(let x=Math.max(0,c-1);x<=Math.min(N-1,c+1);x++)if(y*N+x!==i)a.push(y*N+x);return a};
+let near=[];
+function freshSeed(){let a=new Uint32Array(1);crypto.getRandomValues(a);return a[0].toString(36).toUpperCase().padStart(6,'0').slice(-6)}
+// Self-contained engine: serialized into a Worker; no DOM or network access.
+function createEngine(){
+ let N=5,TOTAL=25,pieceCount=5,seed='',mineCount=7,mines=new Set(),counts=[],clues=[],pieces=[],rngState=1;
+ function mineRange(size){return {min:Math.ceil(size*size*.15),max:Math.floor(size*size*.60)}}
+const neighbors=i=>{let a=[],r=i/N|0,c=i%N;for(let y=Math.max(0,r-1);y<=Math.min(N-1,r+1);y++)for(let x=Math.max(0,c-1);x<=Math.min(N-1,c+1);x++)if(y*N+x!==i)a.push(y*N+x);return a};
+let near=[];
+function seeded(){rngState=(Math.imul(rngState,1664525)+1013904223)>>>0;return rngState/4294967296}
+function hash(s){let h=2166136261;for(let c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=seeded()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function partitionAreas(total,parts,mode){
+ if(!Number.isInteger(total)||!Number.isInteger(parts)||parts<2||parts>total||!['equal','unequal'].includes(mode))throw Error('碎片大小模式或数量无效');
+ if(mode==='equal'){if(total%parts)throw Error('等大模式的碎片数必须整除总格数');return Array(parts).fill(total/parts)}
+ if(parts===total)throw Error('不等模式不能全部为单格碎片');
+ const average=total/parts,lower=Math.max(1,Math.floor(average*.5)),upper=Math.min(total-parts+1,Math.ceil(average*1.8));
+ const areas=[];let remaining=total;
+ for(let i=0;i<parts;i++){
+  const rest=parts-i-1,min=Math.max(lower,remaining-rest*upper),max=Math.min(upper,remaining-rest*lower);
+  const area=min+Math.floor(seeded()*(max-min+1));areas.push(area);remaining-=area;
+ }
+ if(areas.every(a=>a===areas[0])){areas[0]--;areas[1]++}
+ return shuffle(areas);
+}
+function makePartition(mode){
+ let path=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)path.push(y*N+(y%2?N-1-x:x));
+ for(let k=0;k<2200;k++){
+  if(seeded()<.5)path.reverse();
+  let head=path[0],options=near[head].filter(i=>(Math.abs(i-head)===N||(i/N|0)===(head/N|0))&&i!==path[1]);
+  if(!options.length)continue;
+  let next=options[seeded()*options.length|0],cut=path.indexOf(next);
+  path=path.slice(0,cut).reverse().concat(path.slice(cut));
+ }
+ const areas=partitionAreas(TOTAL,pieceCount,mode);let offset=0;
+ const groups=areas.map(area=>{const group=path.slice(offset,offset+area);offset+=area;return group});
+ return shuffle(groups).map((cells,id)=>{cells.sort((a,b)=>a-b);let x=Math.min(...cells.map(i=>i%N)),y=Math.min(...cells.map(i=>i/N|0));return {id,cells:cells.map(i=>({x:i%N-x,y:(i/N|0)-y,value:clues[i]})),home:{x,y},pos:null}})
+}
+// Only fixed, visible clues and the published mine total are available here.
+// Deducing a safe cell never introduces another numbered constraint.
+function logicalSolve(visible,size,totalMines){
+ const total=size*size,safe=new Set(),bomb=new Set();
+ const result=consistent=>({safe,bomb,consistent,solved:consistent&&safe.size+bomb.size===total});
+ if(!Number.isInteger(size)||size<1||visible.length!==total||!Number.isInteger(totalMines)||totalMines<0||totalMines>total)return result(false);
+ const adjacency=Array.from({length:total},(_,i)=>{
+  const cells=[],r=Math.floor(i/size),c=i%size;
+  for(let y=Math.max(0,r-1);y<=Math.min(size-1,r+1);y++)for(let x=Math.max(0,c-1);x<=Math.min(size-1,c+1);x++)if(y*size+x!==i)cells.push(y*size+x);
+  return cells;
+ });
+ const given=[];
+ for(let i=0;i<total;i++)if(visible[i]!==null){
+  if(!Number.isInteger(visible[i])||visible[i]<0||visible[i]>adjacency[i].length)return result(false);
+  given.push(i);safe.add(i);
+ }
+ let changed=true,consistent=true;
+ function apply(cells,n){
+  if(n<0||n>cells.length){consistent=false;return}
+  if(n!==0&&n!==cells.length)return;
+  const target=n===0?safe:bomb,opposite=n===0?bomb:safe;
+  for(const i of cells){if(opposite.has(i)){consistent=false;return}if(!target.has(i)){target.add(i);changed=true}}
+ }
+ while(changed&&consistent){
+  changed=false;
+  const equations=given.map(i=>({cells:adjacency[i].filter(j=>!safe.has(j)&&!bomb.has(j)),n:visible[i]-adjacency[i].filter(j=>bomb.has(j)).length}));
+  equations.push({cells:Array.from({length:total},(_,i)=>i).filter(i=>!safe.has(i)&&!bomb.has(i)),n:totalMines-bomb.size});
+  const seen=new Map();
+  for(const e of equations){
+   const key=e.cells.join(',');
+   if(seen.has(key)&&seen.get(key)!==e.n){consistent=false;break}
+   seen.set(key,e.n);apply(e.cells,e.n);
+  }
+  if(changed||!consistent)continue;
+  for(const B of equations){
+   const bset=new Set(B.cells);
+   for(const A of equations){
+    if(A.cells.length>=B.cells.length||!A.cells.every(j=>bset.has(j)))continue;
+    const aset=new Set(A.cells);apply(B.cells.filter(j=>!aset.has(j)),B.n-A.n);
+    if(!consistent)break;
+   }
+   if(!consistent)break;
+  }
+ }
+ return result(consistent);
+}
+function makeCandidate(id,size,parts,decoys,mode,attempt){
+ N=size;
+ TOTAL=N*N;
+ pieceCount=parts;
+ seed=id;
+ rngState=hash(`spatial-v7-areas:${id}:${N}:${pieceCount}:${decoys}:${mode}:${attempt}`);
+ const range=mineRange(N);mineCount=range.min+Math.floor(seeded()*(range.max-range.min+1));
+ near=Array.from({length:TOTAL},(_,i)=>neighbors(i));
+ mines=new Set(shuffle(Array.from({length:TOTAL},(_,i)=>i)).slice(0,mineCount));
+ counts=Array.from({length:TOTAL},(_,i)=>near[i].filter(j=>mines.has(j)).length);
+ const candidates=shuffle(Array.from({length:TOTAL},(_,i)=>i).filter(i=>!mines.has(i))),initial=new Set();
+ clues=Array(TOTAL).fill(null);
+ function addClue(i){initial.add(i);clues[i]=counts[i]}
+ // Add visible information until fixed clues alone classify every cell.
+ for(const i of candidates.filter(i=>counts[i]===0).slice(0,3))addClue(i);
+ for(const i of candidates.slice(0,Math.round(TOTAL*.30)))addClue(i);
+ let result=logicalSolve(clues,N,mineCount);
+ while(!result.solved){
+  if(!result.consistent)throw Error('初始线索存在矛盾');
+  const next=candidates.find(i=>!result.safe.has(i));
+  if(next===undefined)throw Error('无法生成固定线索可解的题目');
+  addClue(next);result=logicalSolve(clues,N,mineCount);
+ }
+ // Remove redundant clues without relying on numbers behind safe blank cells.
+ for(const i of shuffle([...initial])){
+  if(initial.size<=Math.round(TOTAL*.28))break;
+  clues[i]=null;
+  if(logicalSolve(clues,N,mineCount).solved)initial.delete(i);else clues[i]=counts[i];
+ }
+ pieces=makePartition(mode);
+ for(const p of pieces)if(initial.size<candidates.length-1&&p.cells.every(c=>c.value===null)){
+  const cell=p.cells.find(c=>!mines.has((p.home.y+c.y)*N+p.home.x+c.x));
+  if(cell){const i=(p.home.y+cell.y)*N+p.home.x+cell.x;addClue(i);cell.value=clues[i]}
+ }
+ // Complete sound deduction proves uniqueness; check the final, partitioned clues.
+ const verified=logicalSolve(clues,N,mineCount);
+ if(!verified.solved||verified.bomb.size!==mineCount||[...verified.bomb].some(i=>!mines.has(i))||[...verified.safe].some(i=>mines.has(i)))throw Error('最终盘面未通过唯一雷位验证');
+ pieces.forEach(p=>p.isDecoy=false);
+ return {seed,size:N,parts:pieceCount,decoys,mode,mineCount,mines:[...mines],clues:clues.slice(),pieces,witnesses:[]};
+}
+
+ function makeBudget(limit=100000,shared={nodes:0,limit:2000000}){
+  return {nodes:0,step(){this.nodes++;shared.nodes++;if(this.nodes>limit||shared.nodes>shared.limit){const e=new Error('搜索节点超限');e.code='SEARCH_LIMIT';throw e}}};
+ }
+ // Exact binary constraint search. Unknown safe cells contribute no new clues.
+ function countMineSolutions(visible,size,totalMines,budget=makeBudget(),limit=2){
+  const total=size*size;
+  if(!Number.isInteger(totalMines)||totalMines<0||totalMines>total||visible.length!==total)return {count:0,first:null};
+  const state=visible.map(v=>v===null?-1:0),equations=[];
+  for(let i=0;i<total;i++)if(visible[i]!==null){
+   const cells=[],r=Math.floor(i/size),c=i%size;
+   for(let y=Math.max(0,r-1);y<=Math.min(size-1,r+1);y++)for(let x=Math.max(0,c-1);x<=Math.min(size-1,c+1);x++)if(y*size+x!==i)cells.push(y*size+x);
+   if(!Number.isInteger(visible[i])||visible[i]<0||visible[i]>cells.length)return {count:0,first:null};
+   equations.push({cells,n:visible[i]});
+  }
+  equations.push({cells:Array.from({length:total},(_,i)=>i),n:totalMines});
+  let count=0,first=null;
+  function visit(current){
+   if(count>=limit)return;budget.step();
+   let changed=true,branch=-1;
+   while(changed){
+    changed=false;let smallest=Infinity;branch=-1;
+    for(const e of equations){
+     let bombs=0;const free=[];
+     for(const i of e.cells){if(current[i]===1)bombs++;else if(current[i]===-1)free.push(i)}
+     const remaining=e.n-bombs;
+     if(remaining<0||remaining>free.length)return;
+     if(free.length&&(remaining===0||remaining===free.length)){
+      const value=remaining===0?0:1;for(const i of free)current[i]=value;changed=true;
+     }else if(free.length&&free.length<smallest){smallest=free.length;branch=free[0]}
+    }
+   }
+   if(branch===-1){count++;if(first===null)first=current.flatMap((v,i)=>v===1?[i]:[]);return}
+   for(const value of [0,1]){const next=current.slice();next[branch]=value;visit(next);if(count>=limit)return}
+  }
+  visit(state);return {count,first};
+ }
+ // Translate a subset of the pool onto the board. Role-aware symmetry keeps
+ // decoy substitutions visible even when they produce the same clue layout.
+ function verifyJoint(blocks,size,totalMines,budget=makeBudget()){
+  const total=size*size,byCell=Array.from({length:total},()=>[]),previous=[],signatures=[];
+  for(let id=0;id<blocks.length;id++){
+   const cells=blocks[id].cells,signature=JSON.stringify([!!blocks[id].isDecoy,cells.map(c=>[c.x,c.y,c.value]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])]);
+   previous[id]=signatures.flatMap((s,i)=>s===signature?[i]:[]);signatures.push(signature);
+   const width=Math.max(...cells.map(c=>c.x))+1,height=Math.max(...cells.map(c=>c.y))+1;
+   for(let y=0;y<=size-height;y++)for(let x=0;x<=size-width;x++){
+    let mask=0n;const placed=cells.map(c=>({index:(y+c.y)*size+x+c.x,value:c.value}));
+    for(const c of placed)mask|=1n<<BigInt(c.index);
+    const row={id,bit:1n<<BigInt(id),mask,cells:placed};for(const c of placed)byCell[c.index].push(row);
+   }
+  }
+  const full=(1n<<BigInt(total))-1n,visible=Array(total).fill(null),cache=new Map();
+  const adjacent=Array.from({length:total},(_,i)=>{const a=[],r=Math.floor(i/size),c=i%size;for(let y=Math.max(0,r-1);y<=Math.min(size-1,r+1);y++)for(let x=Math.max(0,c-1);x<=Math.min(size-1,c+1);x++)if(y*size+x!==i)a.push(y*size+x);return a});
+  let count=0,layouts=0,first=null,decoyViolation=false;
+  function possible(){
+   let numbers=0;
+   for(let i=0;i<total;i++)if(visible[i]!==null){numbers++;if(visible[i]>totalMines||visible[i]>adjacent[i].filter(j=>visible[j]===null).length)return false}
+   return numbers<=total-totalMines;
+  }
+  function visit(occupied,used,usesDecoy){
+   if(count>=2||decoyViolation)return;budget.step();
+   if(occupied===full){
+    const key=visible.map(v=>v===null?'_':v).join(',');let answer=cache.get(key);
+    if(!answer){answer=countMineSolutions(visible,size,totalMines,budget);cache.set(key,answer);layouts++;count+=answer.count;if(answer.count&&first===null)first={clues:visible.slice(),mines:answer.first}}
+    if(usesDecoy&&answer.count)decoyViolation=true;
+    return;
+   }
+   let best=null;
+   for(let i=0;i<total;i++)if(!(occupied&(1n<<BigInt(i)))){
+    const options=byCell[i].filter(row=>!(used&row.bit)&&!(occupied&row.mask)&&previous[row.id].every(id=>used&(1n<<BigInt(id))));
+    if(best===null||options.length<best.length)best=options;
+    if(!best.length)return;if(best.length===1)break;
+   }
+   for(const row of best){
+    for(const c of row.cells)visible[c.index]=c.value;
+    if(possible())visit(occupied|row.mask,used|row.bit,usesDecoy||!!blocks[row.id].isDecoy);
+    for(const c of row.cells)visible[c.index]=null;
+    if(count>=2||decoyViolation)return;
+   }
+  }
+  try{visit(0n,0n,false);return {count,complete:true,layouts,first,decoyViolation,nodes:budget.nodes}}
+  catch(e){if(e.code!=='SEARCH_LIMIT')throw e;return {count,complete:false,layouts,first,decoyViolation,nodes:budget.nodes}}
+ }
+ function signature(cells){return JSON.stringify(cells.map(c=>[c.x,c.y,c.value]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]))}
+ function addDecoys(candidate,amount,budget){
+  const bases=candidate.pieces.slice(),range=mineRange(candidate.size),totals=[];
+  for(let k=range.min;k<=range.max;k++)if(k!==candidate.mineCount)totals.push(k);
+  shuffle(totals);totals.sort((a,b)=>Math.abs(a-candidate.mineCount)-Math.abs(b-candidate.mineCount));
+  const options=shuffle(bases.slice()).flatMap(base=>totals.map(k=>({base,k})));
+  const seen=new Set(bases.map(p=>signature(p.cells)));
+  let accepted=0;
+  for(const {base,k} of options){
+   if(accepted===amount)return true;
+   const outside=candidate.clues.slice();
+   for(const cell of base.cells)outside[(base.home.y+cell.y)*N+base.home.x+cell.x]=null;
+   const alternative=countMineSolutions(outside,N,k,budget,1);if(!alternative.count)continue;
+   const altMines=new Set(alternative.first);
+   const cells=base.cells.map(cell=>{const i=(base.home.y+cell.y)*N+base.home.x+cell.x;return {x:cell.x,y:cell.y,value:altMines.has(i)?null:near[i].filter(j=>altMines.has(j)).length}});
+   const key=signature(cells);if(seen.has(key))continue;seen.add(key);
+   const decoy={id:candidate.pieces.length,cells,home:null,pos:null,isDecoy:true};
+   const proof=verifyJoint([...candidate.pieces,decoy],N,candidate.mineCount,budget);
+   if(!proof.complete||proof.count!==1||proof.decoyViolation)continue;
+   candidate.pieces.push(decoy);
+   candidate.witnesses.push({decoyId:decoy.id,replacesId:base.id,mineCount:k,mines:alternative.first,position:{...base.home}});accepted++;
+  }
+  return accepted===amount;
+ }
+ function generate(id,size,parts,decoys=0,mode='equal',onProgress=()=>{}){
+  if(!/^[A-Z0-9]{1,6}$/.test(id)||!Number.isInteger(size)||size<3||size>12||!Number.isInteger(parts)||parts<2||parts>Math.min(size*size,26)||!Number.isInteger(decoys)||decoys<0||decoys>26)throw Error('题目参数无效');
+  if(!['equal','unequal'].includes(mode)||mode==='equal'&&size*size%parts!==0||mode==='unequal'&&parts===size*size)throw Error('碎片数量不符合所选大小模式');
+  const shared={nodes:0,limit:2000000};
+  for(let attempt=0;attempt<50&&shared.nodes<shared.limit;attempt++){
+   onProgress({attempt:attempt+1,nodes:shared.nodes});
+   const candidate=makeCandidate(id,size,parts,decoys,mode,attempt),budget=makeBudget(100000,shared);
+   try{
+    const proof=verifyJoint(candidate.pieces,size,candidate.mineCount,budget);
+    if(!proof.complete||proof.count!==1||proof.decoyViolation)continue;
+    if(decoys&&!addDecoys(candidate,decoys,budget))continue;
+    candidate.order=shuffle(candidate.pieces.map(p=>p.id));candidate.proof={attempt:attempt+1,nodes:shared.nodes};return candidate;
+   }catch(error){if(error.code!=='SEARCH_LIMIT')throw error}
+  }
+  throw Error('搜索上限内未找到符合唯一解及干扰块要求的题目。请更换编号或调整参数，原盘面已保留。');
+ }
+ return {generate,verifyJoint,countMineSolutions,logicalSolve,makeBudget,mineRange,partitionAreas};
+}
+
+let generationJob=null;
+function setGenerationBusy(busy){
+ if(busy)cancelGesture();
+ for(const id of ['newPuzzle','specify'])$(id).disabled=busy;
+ for(const id of ['answer','share'])$(id).disabled=busy||!seed;
+ $('board').inert=busy||!seed;$('piecesPanel').inert=false;$('tray').inert=busy||!seed;$('puzzleActions').inert=busy||!seed;$('mineActions').inert=busy||!seed;
+ $('returnPiece').disabled=busy||selected===null||!pieces[selected]?.pos;
+ $('previousPiece').disabled=$('nextPiece').disabled=busy||order.length<2;
+ $('cancelGeneration').hidden=!busy;
+}
+function updateBoardMetadata(){
+ document.documentElement.style.setProperty('--size',N);
+ near=Array.from({length:TOTAL},(_,i)=>neighbors(i));
+ for(const id of ['colCoord','rowCoord'])$(id).replaceChildren(...Array.from({length:N},(_,i)=>{const mark=document.createElement('span');mark.textContent=i+1;return mark}));
+ $('board').setAttribute('aria-label',`${N}乘${N}盘面`);$('gridLabel').textContent=`${N} × ${N}`;
+ $('boardSub').textContent=seed?`${mineCount} 颗雷`:'目标雷数 —';$('sizeLegend').textContent=pieceSizeText(N,pieceCount);$('seedLabel').textContent=seed||'—';
+}
+function applyPuzzle(data){
+ N=data.size;TOTAL=N*N;pieceCount=data.parts;decoyCount=data.decoys;sizeMode=data.mode??'equal';seed=data.seed;mineCount=data.mineCount;
+ mines=new Set(data.mines);clues=data.clues;pieces=data.pieces;trayOrder=data.order;
+ updateBoardMetadata();reset();setGenerationBusy(false);
+}
+function clearPuzzle(){
+ if(generationJob)generationJob.cancel();
+ seed='';mineCount=null;mines=new Set();clues=[];pieces=[];activeClues=[];trayOrder=[];
+ TOTAL=N*N;updateBoardMetadata();reset();setGenerationBusy(false);
+}
+function generatePuzzle(id,size=N,parts=pieceCount,decoys=decoyCount,mode=sizeMode){
+ if(generationJob)generationJob.cancel();
+ return new Promise(resolve=>{
+  let worker=null,url=null,settled=false;
+  function finish(data,error,canceled=false){
+   if(settled)return;settled=true;
+   if(worker)worker.terminate();if(url)URL.revokeObjectURL(url);generationJob=null;
+   $('generationStatus').textContent='';setGenerationBusy(false);
+   if(data){applyPuzzle(data);$('settingsError').textContent='';$('seedError').textContent='';resolve(true);return}
+   if(error){$('seedError').textContent=error;status(error,true)}
+   else if(canceled)status(seed?'已取消生成，当前题目保留。':'已取消生成，点击随机新题或指定编号开始。');
+   resolve(false);
+  }
+  generationJob={cancel:()=>finish(null,null,true)};
+  setGenerationBusy(true);$('generationStatus').textContent='正在生成中…';
+  try{
+   const source=`'use strict';const engine=(${createEngine.toString()})();self.onmessage=event=>{try{const p=event.data;const data=engine.generate(p.id,p.size,p.parts,p.decoys,p.mode);self.postMessage({type:'success',data})}catch(error){self.postMessage({type:'error',message:error.message})}};`;
+   url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));worker=new Worker(url);
+   worker.onmessage=event=>{if(settled)return;const message=event.data;if(message.type==='success')finish(message.data);else if(message.type==='error')finish(null,message.message)};
+   worker.onerror=event=>{event.preventDefault();finish(null,'题目生成器运行失败，当前盘面保留。请重试或使用支持 Web Worker 的浏览器。')};
+   worker.postMessage({id,size,parts,decoys,mode});
+  }catch(error){finish(null,'无法启动题目生成器，当前盘面保留。请使用支持 Web Worker 的浏览器。')}
+ });
+}
+$('cancelGeneration').onclick=()=>generationJob?.cancel();
+
+function pieceSizeText(size,amount){
+ const areas=seed?pieces.filter(p=>!p.isDecoy).map(p=>p.cells.length):[],lower=Math.min(...areas),upper=Math.max(...areas);
+ const areaText=areas.length?` · 每块 ${lower===upper?lower:`${lower}–${upper}`} 格`:sizeMode==='equal'?` · 每块 ${size*size/amount} 格`:'';
+ return `${sizeMode==='equal'?'等大':'不等'} · 基础 ${amount} 块 · 干扰 ${decoyCount} 块${areaText}`;
+}
+function transformed(p){return p.cells}
+function bounds(a){return {w:Math.max(...a.map(c=>c.x))+1,h:Math.max(...a.map(c=>c.y))+1}}
+function occupancy(ignoreId=null){let a=Array(TOTAL).fill(null);for(let p of pieces)if(p.pos&&p.id!==ignoreId)for(let c of transformed(p))a[(p.pos.y+c.y)*N+p.pos.x+c.x]={piece:p,value:c.value};return a}
+function fits(p,x,y,ignoreId=null){let occ=occupancy(ignoreId);return transformed(p).every(c=>{let xx=x+c.x,yy=y+c.y;return xx>=0&&xx<N&&yy>=0&&yy<N&&!occ[yy*N+xx]})}
+function snapshot(){history.push(pieces.map(p=>({pos:p.pos?{...p.pos}:null})));if(history.length>100)history.shift()}
+function tickStart(){if(startTime===null)startTime=Date.now()}
+function status(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}
+let toastTimer;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2400)}
+function renderBoard(){let occ=phase==='puzzle'||phase==='empty'?occupancy():null;$('board').replaceChildren();for(let i=0;i<TOTAL;i++){let b=document.createElement('button');b.className='cell';b.dataset.index=i;b.type='button';let label=`第${(i/N|0)+1}行，第${i%N+1}列`;
+if(phase==='puzzle'||phase==='empty'){if(phase==='empty')b.disabled=true;let o=occ[i];if(!o){b.classList.add('empty');b.setAttribute('aria-label',label+'，空位')}else{b.style.setProperty('--piece',pieceColor(o.piece.id));let tc=transformed(o.piece).map(c=>({x:c.x+o.piece.pos.x,y:c.y+o.piece.pos.y}));let x=i%N,y=i/N|0;for(let [side,dx,dy] of [['top',0,-1],['bottom',0,1],['left',-1,0],['right',1,0]])if(!tc.some(c=>c.x===x+dx&&c.y===y+dy))b.style.setProperty('border-'+side,'2px solid '+pieceColor(o.piece.id));b.classList.add('puzzle',o.value===null?'covered':'open');if(o.value!==null){b.textContent=o.value;b.classList.add('n'+o.value)}b.setAttribute('aria-label',label+'，碎片'+pieceName(o.piece.id)+(o.value===null?'，未揭格':'，数字'+o.value))}}
+else{const value=activeClues[i];let description='，未标记';
+ if(value!==null){b.textContent=value;b.classList.add('open','n'+value);description='，初始数字'+value}
+ else if(flags.has(i)){b.textContent='🚩';b.classList.add('covered');description='，标记为旗帜'}
+ else if(blanks.has(i)){b.classList.add('open');description='，标记为空白'}
+ else b.classList.add('covered');
+ b.setAttribute('aria-label',label+description);
+}
+$('board').appendChild(b)}
+const covered=pieces.length?occupancy().filter(Boolean).length:0;
+$('progressFill').style.width=(phase==='puzzle'||phase==='empty'?covered/TOTAL:Math.min(flags.size/mineCount,1))*100+'%';
+$('progress').textContent=phase==='puzzle'||phase==='empty'?covered+' / '+TOTAL:flags.size+' / '+mineCount;
+$('board').dataset.phase=phase;
+$('continueMine').hidden=phase!=='puzzle';$('continueMine').disabled=phase!=='puzzle'||!pieces.length||!occupancy().every(Boolean);
+$('undo').disabled=!history.length;$('clear').disabled=!pieces.some(p=>p.pos);
+$('verify').disabled=ended||!seed;$('retry').disabled=ended||!seed;
+$('solveHint').textContent=seed?`提交时需标出 ${mineCount} 颗雷；其他格子可以保持未标记。`:'';
+$('solveProgress').textContent=`标记空白 ${blanks.size} 格；旗帜 ${flags.size} / ${mineCount??'—'}。`;
+$('assistance').textContent=assisted?'本轮已使用辅助。':'本轮未使用辅助。';}
+const mobileLayout=window.matchMedia('(max-width: 759px)');
+let order=[], carouselIndex=0, singleView=false;
+const showSingle=()=>mobileLayout.matches&&singleView;
+
+function renderTray(){
+ const tray=$('tray');
+ const focused=document.activeElement?.closest('[data-piece]')?.dataset.piece;
+ const single=showSingle();
+ $('piecesPanel').classList.toggle('single-view',single);
+ $('pieceMode').setAttribute('aria-checked',String(singleView));
+ $('piecePosition').textContent=single&&order.length?`${carouselIndex+1} / ${order.length}`:'';
+ tray.replaceChildren();
+ const visible=single&&order.length?[order[carouselIndex]]:single?[]:order;
+ for(const id of visible){
+  const piece=pieces[id];
+  const cells=transformed(piece);
+  const {w,h}=bounds(cells);
+  const card=document.createElement('button');
+  card.type='button';
+  card.className='piece-card';
+  card.classList.toggle('selected',selected===id);
+  card.classList.toggle('placed',!!piece.pos);
+  card.dataset.piece=id;
+  card.style.setProperty('--piece',pieceColor(id));
+  card.setAttribute('aria-pressed',String(selected===id));
+  card.setAttribute('aria-label',`碎片 ${pieceName(id)}，${piece.pos?'已放置':'固定朝向'}`);
+  const title=document.createElement('span');
+  title.className='piece-title';
+  title.innerHTML=`<span>碎片 ${pieceName(id)}</span><span class="piece-state">${piece.pos?'已放置':'固定朝向'}</span>`;
+  const mini=document.createElement('span');
+  mini.className='mini';
+  mini.style.setProperty('--w',w);
+  mini.style.setProperty('--h',h);
+  mini.style.setProperty('--mini',Math.min(single?30:20,(single?148:76)/w,(single?86:50)/h)+'px');
+  mini.setAttribute('aria-hidden','true');
+  for(const cell of cells){
+   const tile=document.createElement('span');
+   tile.className='mini-cell '+(cell.value===null?'closed':'n'+cell.value);
+   tile.style.gridColumn=cell.x+1;
+   tile.style.gridRow=cell.y+1;
+   if(cell.value!==null)tile.textContent=cell.value;
+   mini.append(tile);
+  }
+  card.append(title,mini);
+  tray.append(card);
+ }
+ refreshSelection();
+ if(focused!==undefined)tray.querySelector(`[data-piece="${focused}"]`)?.focus({preventScroll:true});
+}
+function refreshSelection(){
+ const occ=phase==='puzzle'?occupancy():[];
+ for(let i=0;i<$('board').children.length;i++)$('board').children[i].classList.toggle('piece-selected',selected!==null&&occ[i]?.piece.id===selected);
+ for(const card of $('tray').children){const id=+card.dataset.piece;card.classList.toggle('selected',selected===id);card.setAttribute('aria-pressed',String(selected===id))}
+ const piece=selected===null?null:pieces[selected];
+ $('selection').textContent=piece?`碎片 ${pieceName(piece.id)} · ${piece.pos?'已放置':'固定朝向'}`:seed?'选择一块碎片':'点击随机新题或指定编号开始';
+ $('returnPiece').disabled=!!generationJob||!piece||!piece.pos;
+ $('previousPiece').disabled=$('nextPiece').disabled=!!generationJob||order.length<2;
+}
+function render(){
+ renderBoard();
+ if(phase==='puzzle'||phase==='empty')renderTray();
+}
+function select(id){
+ if(phase!=='puzzle'||!pieces[id])return;
+ const previousIndex=carouselIndex;selected=id;carouselIndex=order.indexOf(id);clearGhost();
+ if(showSingle()&&previousIndex!==carouselIndex)renderTray();else refreshSelection();
+}
+function moveCarousel(delta){
+ const index=(carouselIndex+delta+order.length)%order.length;
+ select(order[index]);
+}
+$('previousPiece').onclick=()=>moveCarousel(-1);
+$('nextPiece').onclick=()=>moveCarousel(1);
+$('pieceMode').onclick=()=>{
+ cancelGesture();singleView=!singleView;
+ if(selected!==null)carouselIndex=order.indexOf(selected);
+ clearGhost();renderTray();
+};
+mobileLayout.addEventListener('change',()=>{
+ if(phase==='puzzle'||phase==='empty'){cancelGesture();renderTray()}
+});
+function place(id,x,y){
+ if(phase!=='puzzle')return;
+ const p=pieces[id];if(p.pos)return;
+ if(!fits(p,x,y))return status('这里无法放置：碎片不能越界或相互重叠。',true);
+ tickStart();snapshot();p.pos={x,y};selected=showSingle()?id:null;clearGhost();
+ status(occupancy().every(Boolean)?'盘面已铺满，点击“进入扫雷”开始作答；也可继续调整。':'已放置。可拖动盘面内的碎片调整位置，或双击撤回。');render();
+}
+function pickup(id){if(phase!=='puzzle'||!pieces[id]?.pos)return;cancelGesture();snapshot();pieces[id].pos=null;selected=null;carouselIndex=order.indexOf(id);status('已撤回碎片并取消选中，请选择碎片后再放置。');render()}
+function beginMine(){
+ if(!seed||!pieces.length)return;
+ const occ=occupancy();if(occ.some(o=>!o))return;cancelGesture();
+ activeClues=occ.map(o=>o.value);phase='mine';tickStart();flags=new Set();blanks=new Set();ended=false;finishTime=null;selected=null;
+ $('step1').classList.remove('active');$('step1').classList.add('done');$('step2').classList.add('active');
+ $('boardTitle').textContent='扫雷作答';$('legendRight').textContent='触屏：旗 → 空 → 清除；鼠标：左空右旗';$('metricLabel').textContent='旗帜';
+ $('piecesPanel').hidden=true;$('solvePanel').hidden=false;$('puzzleActions').hidden=true;$('mineActions').hidden=false;
+ status('盘面已铺满。请结合数字与总雷数作答，完成后提交答案。');renderBoard();
+}
+function won(){phase='won';ended=true;finishTime=Date.now();status('提交正确，通关！'+(assisted?'（本轮已使用辅助）':''));renderBoard()}
+function mineClick(i,action='cycle'){
+ if(phase!=='mine'||ended||!Number.isInteger(i)||i<0||i>=TOTAL)return;
+ if(activeClues[i]!==null){
+  if(action==='flag'||near[i].filter(j=>flags.has(j)).length!==activeClues[i])return;
+  for(const j of near[i])if(activeClues[j]===null&&!flags.has(j))blanks.add(j);
+ }else if(action==='blank'){
+  flags.delete(i);
+  if(blanks.has(i))blanks.delete(i);else blanks.add(i);
+ }else if(action==='flag'){
+  blanks.delete(i);
+  if(flags.has(i))flags.delete(i);else flags.add(i);
+ }else if(flags.has(i)){
+  flags.delete(i);blanks.add(i);
+ }else if(blanks.has(i))blanks.delete(i);
+ else flags.add(i);
+ renderBoard();
+}
+function submitAnswer(){
+ if(phase!=='mine'||ended)return;
+ const valid=flags.size===mineCount&&[...flags].every(i=>Number.isInteger(i)&&i>=0&&i<TOTAL&&activeClues[i]===null)&&activeClues.every((v,i)=>v===null||near[i].filter(j=>flags.has(j)).length===v);
+ if(valid)return won();
+ status('答案不符合初始数字或指定总雷数，请继续调整标记或返回拼图。',true);
+}
+function backToPuzzle(){
+ if(!pieces.length)return;
+ phase='puzzle';flags=new Set();blanks=new Set();activeClues=[];ended=false;finishTime=null;selected=null;history=[];
+ $('piecesPanel').hidden=false;$('solvePanel').hidden=true;$('puzzleActions').hidden=false;$('mineActions').hidden=true;
+ $('step1').classList.add('active');$('step1').classList.remove('done');$('step2').classList.remove('active');
+ $('boardTitle').textContent='拼图区域';$('metricLabel').textContent='已覆盖';$('legendRight').textContent='碎片只能平移，不可旋转或镜像';
+ status('已返回拼图，作答标记已清空。双击碎片撤回调整，或点击“进入扫雷”继续作答。');render();
+}
+// A new physical press clears suppression; the click generated by a drag's
+// pointerup is ignored. Keyboard activation (detail === 0) remains available.
+let suppressGestureClick=false;
+function consumeGestureClick(e){return suppressGestureClick&&e.detail!==0}
+function boardMetrics(){
+ const board=$('board'),rect=board.getBoundingClientRect(),bx=board.clientLeft||3,by=board.clientTop||3;
+ return {left:rect.left+bx,top:rect.top+by,width:(rect.width-2*bx)/N,height:(rect.height-2*by)/N};
+}
+function placementAtPointer(piece,clientX,clientY){
+ const m=boardMetrics();
+ if(!Number.isFinite(clientX)||!Number.isFinite(clientY)||clientX<m.left||clientY<m.top||clientX>=m.left+m.width*N||clientY>=m.top+m.height*N)return null;
+ const box=bounds(piece.cells);
+ return {x:Math.round((clientX-m.left)/m.width-box.w/2),y:Math.round((clientY-m.top)/m.height-box.h/2)};
+}
+function clickPoint(e,index,piece){
+ if(e.detail===0||!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY)){
+  const m=boardMetrics();return placementAtPointer(piece,m.left+(index%N+.5)*m.width,m.top+(Math.floor(index/N)+.5)*m.height);
+ }
+ return placementAtPointer(piece,e.clientX,e.clientY);
+}
+function clearGhost(){for(const cell of $('board').children)cell.classList.remove('ghost-ok','ghost-bad','drag-source')}
+function showGhost(piece,point,ignoreId=null){
+ clearGhost();
+ if(drag?.original)for(let i=0,occ=occupancy();i<occ.length;i++)if(occ[i]?.piece.id===piece.id)$('board').children[i].classList.add('drag-source');
+ if(!point)return;
+ const ok=fits(piece,point.x,point.y,ignoreId);
+ for(const cell of piece.cells){const x=point.x+cell.x,y=point.y+cell.y;if(x>=0&&x<N&&y>=0&&y<N)$('board').children[y*N+x].classList.add(ok?'ghost-ok':'ghost-bad')}
+}
+function movePiece(id,x,y){
+ const piece=pieces[id];if(phase!=='puzzle'||!piece?.pos)return;
+ if(!fits(piece,x,y,id)){status('这里无法移动：碎片不能越界或相互重叠，原位置已保留。',true);return}
+ if(piece.pos.x===x&&piece.pos.y===y)return;
+ snapshot();piece.pos={x,y};selected=id;
+ status(occupancy().every(Boolean)?'盘面已铺满，点击“进入扫雷”开始作答；也可继续调整。':'已移动碎片，可撤销本次移动。');render();
+}
+function cancelGesture(){
+ if(!drag){clearGhost();return}
+ const gesture=drag;drag=null;
+ if(gesture.moved)suppressGestureClick=true;
+ gesture.preview?.remove();clearGhost();
+ try{if(gesture.source.hasPointerCapture(gesture.pointerId))gesture.source.releasePointerCapture(gesture.pointerId)}catch(error){}
+}
+function startGesture(e,id,source){
+ if(drag||phase!=='puzzle'||generationJob||e.isPrimary===false||e.button!==0)return;
+ select(id);
+ drag={id,pointerId:e.pointerId,source,x:e.clientX,y:e.clientY,moved:false,original:pieces[id].pos?{...pieces[id].pos}:null,preview:null};
+ try{source.setPointerCapture(e.pointerId)}catch(error){}
+}
+function createDragPreview(gesture){
+ const piece=pieces[gesture.id],m=boardMetrics(),box=bounds(piece.cells),preview=document.createElement('div');
+ preview.className='drag-preview';preview.setAttribute('aria-hidden','true');preview.style.width=box.w*m.width+'px';preview.style.height=box.h*m.height+'px';
+ preview.style.gridTemplateColumns=`repeat(${box.w},1fr)`;preview.style.gridTemplateRows=`repeat(${box.h},1fr)`;preview.style.setProperty('--piece',pieceColor(piece.id));
+ for(const cell of piece.cells){const tile=document.createElement('span');tile.className='drag-preview-cell '+(cell.value===null?'closed':'n'+cell.value);tile.style.gridColumn=cell.x+1;tile.style.gridRow=cell.y+1;if(cell.value!==null)tile.textContent=cell.value;preview.append(tile)}
+ document.body.append(preview);gesture.preview=preview;
+}
+function updateGesture(e){
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){drag.moved=true;createDragPreview(drag)}
+ if(!drag.moved)return;
+ if(e.cancelable)e.preventDefault();drag.preview.style.left=e.clientX+'px';drag.preview.style.top=e.clientY+'px';
+ showGhost(pieces[drag.id],placementAtPointer(pieces[drag.id],e.clientX,e.clientY),drag.original?drag.id:null);
+}
+window.addEventListener('pointerdown',()=>{if(!drag)suppressGestureClick=false},true);
+let boardPointerType='';
+$('board').addEventListener('click',e=>{
+ if(consumeGestureClick(e))return;
+ const el=e.target.closest('[data-index]');if(!el||!seed||generationJob)return;
+ const i=+el.dataset.index;
+ const pointerType=e.pointerType||boardPointerType;boardPointerType='';
+ if(phase!=='puzzle')return mineClick(i,e.detail!==0&&pointerType==='mouse'?'blank':'cycle');
+ const occupied=occupancy()[i];
+ if(selected!==null&&!pieces[selected].pos){
+  const point=clickPoint(e,i,pieces[selected]);
+  if(point&&fits(pieces[selected],point.x,point.y)){place(selected,point.x,point.y);return}
+  if(!occupied){if(point)place(selected,point.x,point.y);return}
+ }
+ if(occupied){select(occupied.piece.id);return}
+ toast('请先在碎片池选择一块碎片');
+});
+$('board').addEventListener('contextmenu',e=>{
+ if(phase!=='mine'&&phase!=='won')return;
+ e.preventDefault();
+ if(e.pointerType&&e.pointerType!=='mouse')return;
+ const el=e.target.closest('[data-index]');if(el)mineClick(+el.dataset.index,'flag');
+});
+$('board').addEventListener('dblclick',e=>{if(consumeGestureClick(e)||phase!=='puzzle'||generationJob)return;const el=e.target.closest('[data-index]');if(!el)return;const occupied=occupancy()[+el.dataset.index];if(occupied){e.preventDefault();pickup(occupied.piece.id)}});
+$('tray').addEventListener('click',e=>{if(consumeGestureClick(e))return;const el=e.target.closest('[data-piece]');if(el&&phase==='puzzle'&&!generationJob)select(+el.dataset.piece)});
+$('tray').addEventListener('dblclick',e=>{if(consumeGestureClick(e))return;const el=e.target.closest('[data-piece]');if(el&&phase==='puzzle'&&!generationJob){e.preventDefault();pickup(+el.dataset.piece)}});
+$('board').addEventListener('pointerdown',e=>{
+ boardPointerType=e.pointerType||'';
+ if(drag||phase!=='puzzle'||generationJob||e.isPrimary===false||e.button!==0)return;
+ const el=e.target.closest('[data-index]');if(!el)return;
+ if(selected!==null&&!pieces[selected].pos){const point=placementAtPointer(pieces[selected],e.clientX,e.clientY);if(point&&fits(pieces[selected],point.x,point.y))return}
+ const occupied=occupancy()[+el.dataset.index];if(occupied)startGesture(e,occupied.piece.id,el);
+});
+$('tray').addEventListener('pointerdown',e=>{const el=e.target.closest('[data-piece]');if(el)startGesture(e,+el.dataset.piece,el)});
+window.addEventListener('pointermove',updateGesture,{passive:false});
+window.addEventListener('pointerup',e=>{
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ updateGesture(e);const gesture=drag,point=placementAtPointer(pieces[gesture.id],e.clientX,e.clientY);cancelGesture();
+ if(!gesture.moved)return;
+ if(point){if(gesture.original)movePiece(gesture.id,point.x,point.y);else place(gesture.id,point.x,point.y)}
+ else status(gesture.original?'未落在盘面内，碎片原位置已保留。':'未落在盘面内，碎片仍在碎片池。',true);
+});
+window.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.pointerId)cancelGesture()});
+window.addEventListener('lostpointercapture',e=>{if(drag&&e.pointerId===drag.pointerId&&e.target===drag.source)cancelGesture()},true);
+window.addEventListener('blur',cancelGesture);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){e.preventDefault();cancelGesture()}});
+$('returnPiece').onclick=()=>{if(selected!==null&&pieces[selected].pos)pickup(selected)};
+$('undo').onclick=()=>{cancelGesture();const previous=history.pop();if(!previous)return;pieces.forEach((p,i)=>p.pos=previous[i].pos);selected=null;status('已撤销上一次放置或取回。');render()};
+$('clear').onclick=()=>{cancelGesture();snapshot();pieces.forEach(p=>p.pos=null);selected=null;status('碎片已全部取回。');render()};
+$('continueMine').onclick=beginMine;
+$('backToPuzzle').onclick=backToPuzzle;
+$('retry').onclick=()=>{if(phase!=='mine'||ended)return;flags.clear();blanks.clear();status('标记已清空，当前拼法保留。');renderBoard()};
+$('verify').onclick=submitAnswer;
+function renderAnswers(){let owner=Array(TOTAL);for(let p of pieces.filter(p=>!p.isDecoy))for(let c of p.cells)owner[(p.home.y+c.y)*N+p.home.x+c.x]=p.id;$('partitionAnswer').replaceChildren();$('mineAnswer').replaceChildren();for(let i=0;i<TOTAL;i++){let a=document.createElement('span');a.className='group';a.style.background=pieceColor(owner[i]);a.textContent=pieceName(owner[i]);$('partitionAnswer').appendChild(a);let b=document.createElement('span');b.className=mines.has(i)?'mine':clues[i]===null?'':'n'+clues[i];b.textContent=mines.has(i)?'✹':clues[i]??'';b.setAttribute('aria-label',mines.has(i)?'地雷':clues[i]===null?'安全空白格':'初始数字'+clues[i]);$('mineAnswer').appendChild(b)}}
+$('answer').onclick=()=>{assisted=true;renderAnswers();$('auto').hidden=phase!=='puzzle';$('answerDialog').showModal();renderBoard()};$('auto').onclick=()=>{cancelGesture();snapshot();selected=null;pieces.forEach(p=>{p.pos=p.isDecoy?null:{...p.home}});$('answerDialog').close();status('已按参考答案拼好，点击“进入扫雷”开始作答。（本轮已使用辅助）');render()};
+$('help').onclick=()=>$('helpDialog').showModal();for(let el of document.querySelectorAll('[data-close]'))el.onclick=()=>$(el.dataset.close).close();
+function reset(){
+ cancelGesture();suppressGestureClick=false;
+ phase=seed?'puzzle':'empty';selected=null;carouselIndex=0;history=[];flags=new Set();blanks=new Set();activeClues=[];ended=false;assisted=false;
+ startTime=seed?Date.now():null;finishTime=null;
+ pieces.forEach(p=>p.pos=null);order=trayOrder.slice();if(showSingle()&&order.length)selected=order[0];
+ $('timer').textContent='00:00';$('piecesPanel').hidden=false;$('solvePanel').hidden=true;$('puzzleActions').hidden=!seed;$('mineActions').hidden=true;
+ $('step1').classList.toggle('active',!!seed);$('step1').classList.remove('done');$('step2').classList.remove('active');
+ $('boardTitle').textContent='拼图区域';$('metricLabel').textContent='已覆盖';$('legendRight').textContent='碎片只能平移，不可旋转或镜像';
+ status(seed?'选择碎片并平移放入盘面，铺满后点击“进入扫雷”开始作答。':'当前为空盘，点击随机新题或指定编号生成题目。');render();
+}
+function updateSettingsPreview(){
+ const size=Number($('settingsSize').value),amount=Number($('settingsPieces').value),decoys=Number($('settingsDecoys').value),mode=$('settingsMode').value;
+ $('pieceLimit').textContent=mode==='equal'?`等大模式可选：${allowedPieceCounts(size,mode).join('、')} 块。`:`不等模式可选 2–${Math.min(maxPieces(size),size*size-1)} 块。`;
+ $('settingsPreview').textContent=allowedPieceCounts(size,mode).includes(amount)&&Number.isInteger(decoys)&&decoys>=0&&decoys<=MAX_DECOYS?`${mode==='equal'?'等大模式，每块 '+size*size/amount+' 格':'不等模式，各块面积不全相同'}；碎片池共 ${amount+decoys} 块。保存设置不会生成题目。`:'';
+}
+function rebuildPieceOptions(preferred){
+ const size=Number($('settingsSize').value),mode=$('settingsMode').value,previous=Number.isInteger(preferred)?preferred:Number($('settingsPieces').value),allowed=allowedPieceCounts(size,mode);
+ $('settingsPieces').replaceChildren(...allowed.map(n=>new Option(String(n),String(n))));
+ $('settingsPieces').value=String(allowed.includes(previous)?previous:size);updateSettingsPreview();
+}
+function showSettingsMode(mode){
+ $('settingsMode').value=mode;$('settingsMode').setAttribute('aria-checked',String(mode==='unequal'));$('settingsMode').textContent=mode==='equal'?'等大模式':'不等模式';
+}
+for(let size=MIN_SIZE;size<=MAX_SIZE;size++)$('settingsSize').add(new Option(`${size} × ${size}`,size));
+function openSettings(){
+ $('settingsSize').value=String(N);$('settingsDecoys').value=String(decoyCount);showSettingsMode(sizeMode);rebuildPieceOptions(pieceCount);
+ $('settingsError').textContent='';$('settingsDialog').showModal();
+}
+$('settingsMode').onclick=()=>{showSettingsMode($('settingsMode').value==='equal'?'unequal':'equal');rebuildPieceOptions()};
+$('settingsSize').onchange=rebuildPieceOptions;
+$('settingsPieces').onchange=updateSettingsPreview;$('settingsDecoys').oninput=updateSettingsPreview;
+$('newPuzzle').onclick=async()=>{if(await generatePuzzle(freshSeed())){clearChallengeLink();toast('新题已生成，计时开始')}};
+$('settings').onclick=openSettings;
+$('specify').onclick=()=>{$('specifiedSeed').value=seed;$('seedError').textContent='';$('seedDialog').showModal();$('specifiedSeed').focus()};
+$('settingsForm').onsubmit=event=>{
+ event.preventDefault();const size=Number($('settingsSize').value),amount=Number($('settingsPieces').value),decoys=Number($('settingsDecoys').value),mode=$('settingsMode').value;
+ if(!Number.isInteger(size)||size<MIN_SIZE||size>MAX_SIZE){$('settingsError').textContent='请选择有效的盘面大小。';return}
+ if(!Number.isInteger(amount)||amount<2||amount>maxPieces(size)){$('settingsError').textContent=`基础碎片数应为 2–${maxPieces(size)} 的整数。`;return}
+ if(!['equal','unequal'].includes(mode)||!allowedPieceCounts(size,mode).includes(amount)){$('settingsError').textContent='碎片数量不符合所选大小模式。';return}
+ if(!Number.isInteger(decoys)||decoys<0||decoys>MAX_DECOYS){$('settingsError').textContent='干扰块数应为 0–26 的整数。';return}
+ if(size!==N||amount!==pieceCount||decoys!==decoyCount||mode!==sizeMode){if(generationJob)generationJob.cancel();N=size;pieceCount=amount;decoyCount=decoys;sizeMode=mode;clearPuzzle();clearChallengeLink()}
+ $('settingsDialog').close();
+};
+$('seedForm').onsubmit=async event=>{
+ event.preventDefault();const input=$('specifiedSeed').value.trim();
+ if(!/^[A-Za-z0-9]{1,6}$/.test(input)){$('seedError').textContent='编号需为 1–6 位字母或数字。';$('specifiedSeed').focus();return}
+ $('seedDialog').close();if(await generatePuzzle(input.toUpperCase())){clearChallengeLink();toast('指定题目已生成，计时开始');}
+};
+$('share').onclick=()=>{
+ if (!seed) return;
+ return copyPuzzleLink(new URLSearchParams({v: '1-7', id: seed, size: N, parts: pieceCount, decoys: decoyCount, mode: sizeMode}));
+};
+// Hover and every input device share the exact same centered anchor.
+$('board').addEventListener('pointermove',e=>{if(drag||phase!=='puzzle'||generationJob||selected===null||pieces[selected].pos)return;showGhost(pieces[selected],placementAtPointer(pieces[selected],e.clientX,e.clientY))});
+$('board').addEventListener('pointerleave',()=>{if(!drag)clearGhost()});
+
+setInterval(()=>{if(startTime===null)return;let t=Math.floor(((finishTime??Date.now())-startTime)/1000);$('timer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},500);
+clearPuzzle();
+offerPuzzleChallenge(parseMinesweeperChallenge, async ({id, size, parts, decoys, mode}) => {
+ if (await generatePuzzle(id, size, parts, decoys, mode)) toast('挑战题已就绪，计时开始');
+});
+
+
+
+</script>
+</body>
+</html>
