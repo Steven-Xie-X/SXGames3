@@ -24,6 +24,17 @@
 }
 @media(max-width:370px){.metrics{gap:9px}.dashboard{padding:7px}.metric{gap:3px}.metric span{font-size:9px}.metric b{font-size:10px}.sum small{font-size:8px}.board-tools .button{padding:8px 6px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#shareText,#specifiedSeed{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:9px 10px}
+#shareText{min-height:90px;resize:vertical}
+#specifiedSeed{text-transform:uppercase;margin-top:5px}
+.seed-error{color:#9f3434;min-height:1.5em;margin:5px 0}
+.main-actions{gap:10px}
+.hero.specify{background:#d9edf9;color:#173e58;border:1px solid #b4d7ea}
+.hero.specify:hover{background:#c7e4f6}
+@media(max-width:440px){.main-actions .hero{min-width:0;flex:0 1 136px;padding-inline:9px}.main-actions{gap:8px}}
+
+.icon-group.right{justify-self:end}.header-icon.accent .icon{color:#986a26}
 </style>
 </head>
 <body>
@@ -31,8 +42,8 @@
  <nav class="page-nav" aria-label="页面导航"><a class="home-link" href="../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg>返回首页</a></nav>
  <header class="topbar">
   <nav class="icon-group" aria-label="设置与规则"><button class="header-icon" id="settings" title="题目设置" aria-label="题目设置"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--bg)"/><circle cx="16" cy="17" r="3" fill="var(--bg)"/></svg></button><button class="header-icon" id="rules" title="游戏规则与例题" aria-label="游戏规则与例题"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg></button></nav>
-  <div class="title-center"><h1>十数归和</h1><div class="eyebrow">TEN SUM · 数字逻辑游戏</div></div><div class="brand-mark" aria-hidden="true">∑</div>
-  <div class="main-actions"><button class="button primary hero" id="newGame"><span aria-hidden="true">＋</span> 随机新题</button></div>
+  <div class="title-center"><h1>十数归和</h1><div class="eyebrow">TEN SUM · 数字逻辑游戏</div></div><nav class="icon-group right" aria-label="分享与答案"><button class="header-icon" id="share" title="分享本题" aria-label="分享本题"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 11a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6"/></svg></button><button class="header-icon accent" id="answer" title="查看本题答案" aria-label="查看本题答案"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7M8 15h8v4H8zM10 22h4M9 8c0-2 1-3 3-3"/></svg></button></nav>
+  <div class="main-actions"><button class="button primary hero" id="newGame">随机新题</button><button class="button hero specify" id="specify">指定编号</button></div>
  </header>
  <section class="dashboard" aria-label="本局状态"><span class="badge" id="badge">唯一解已验证</span><div class="metrics"><div class="metric"><span>盘面</span><b id="sizeLabel">6 × 10</b></div><div class="metric"><span>已填</span><b id="progressText">0 / 0</b></div><div class="metric"><span>完成</span><b id="completionText">0%</b></div><div class="metric"><span>用时</span><b id="timer">00:00</b></div></div></section>
  <main class="layout"><section class="board-card" aria-label="游戏棋盘"><div class="card-top"><span class="puzzle-name" id="puzzleName">教学例题 · 6 × 10</span><span class="small">行内不重复 · 列内可重复</span></div><p class="generating" id="generating" role="status">正在生成并验证唯一解，你可以继续填写当前题目…</p><div id="board" class="board" role="grid" aria-label="数字棋盘"></div><div class="legend"><span><i></i>给定数字 <i class="entry"></i>你的填写</span><span>底部粗体数字为目标和</span></div><p class="status" id="status" role="status" aria-live="polite"></p><div class="board-tools"><button class="button" id="undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12"/></svg>撤销</button><button class="button" id="reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 1 1-1 7M4 3v6h6"/></svg>重置</button><button class="button primary" id="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>检查</button></div><div class="progress" aria-hidden="true"><i id="progressFill"></i></div></section>
@@ -41,7 +52,28 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="dialog-head"><h2 id="modalTitle"></h2><button class="close" id="closeModal" aria-label="关闭">×</button></div><div id="modalBody"></div></dialog>
-<dialog id="settingsModal" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">题目设置</h2><button class="close" id="closeSettings" aria-label="关闭设置">×</button></div><div class="setting-row"><div><label for="rows">下一题行数</label><p>固定 10 列，每行包含 0–9。</p></div><select id="rows"><option value="3">3 行 × 10 列</option><option value="4">4 行 × 10 列</option><option value="5">5 行 × 10 列</option><option value="6" selected>6 行 × 10 列</option><option value="7">7 行 × 10 列</option><option value="8">8 行 × 10 列</option></select></div><p>保存后点击“随机新题”生效，当前题目和填写进度会保留。所有新题均验证唯一解。</p><div class="dialog-buttons"><button class="button" id="cancelSettings">取消</button><button class="button primary" id="saveSettings">保存设置</button></div></dialog>
+<dialog id="settingsModal" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">题目设置</h2><button class="close" id="closeSettings" aria-label="关闭设置">×</button></div><div class="setting-row"><div><label for="rows">下一题行数</label><p>固定 10 列，每行包含 0–9。</p></div><select id="rows"><option value="3">3 行 × 10 列</option><option value="4">4 行 × 10 列</option><option value="5">5 行 × 10 列</option><option value="6" selected>6 行 × 10 列</option><option value="7">7 行 × 10 列</option><option value="8">8 行 × 10 列</option></select></div><p>保存后点击“随机新题”或“指定编号”生效，当前题目和填写进度会保留。所有新题均验证唯一解。</p><div class="dialog-buttons"><button class="button" id="cancelSettings">取消</button><button class="button primary" id="saveSettings">保存设置</button></div></dialog>
+
+<dialog id="challengeDialog" aria-labelledby="challengeTitle">
+  <h2 id="challengeTitle">尝试挑战本题？</h2>
+  <p>打开分享的题目，开始你的挑战。</p>
+  <div class="dialog-buttons"><button class="button" id="declineChallenge">取消</button><button class="button primary" id="acceptChallenge">开始挑战</button></div>
+</dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">分享本题</h2>
+  <p>复制下面的题目链接，发给朋友即可挑战同一道题。</p>
+  <textarea id="shareText" readonly aria-label="本题分享链接"></textarea>
+  <div class="dialog-buttons"><form method="dialog"><button class="button">关闭</button></form></div>
+</dialog>
+<dialog id="seedDialog" aria-labelledby="seedTitle">
+  <h2 id="seedTitle">指定编号</h2>
+  <form id="seedForm" novalidate>
+    <label for="specifiedSeed">题目编号（1–6 位字母或数字）</label>
+    <input id="specifiedSeed" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <p class="seed-error" id="seedError" role="alert"></p>
+    <div class="dialog-buttons"><button class="button" type="button" id="closeSeed">取消</button><button class="button primary" type="submit">生成题目</button></div>
+  </form>
+</dialog>
 <script id="engine">
 // Pure engine: also used by the offline worker and Node regression tests.
 function tenSumEngine() {
@@ -134,30 +166,168 @@ function tenSumEngine() {
   return p;
  }
  function validPuzzle(p){return shape(p)&&Array.isArray(p.solution)&&validate(p,p.solution).complete;}
- return {original,example,shape,validate,solve,generate,validPuzzle};
+ function sharedTenSumBoard(rows, clues) {
+  if (!Array.isArray(clues) || clues.length !== 2) return null;
+  const puzzle = {rows, clues: clues[0], targets: clues[1], kind: 'random'};
+  return shape(puzzle) ? puzzle : null;
+ }
+ return {original,example,shape,validate,solve,generate,validPuzzle,sharedTenSumBoard};
 }
 </script>
 <script id="app">
 (()=>{
  'use strict';
- const E=tenSumEngine(),$=id=>document.getElementById(id),KEY='ten-sum.v1';
+ const E=tenSumEngine(),$=id=>document.getElementById(id),SAVE_KEY='ten-sum.v1';
+ const PUBLIC_GAME_URL = 'https://steven-xie-x.github.io/SXGames3/TenSum/TenSum.html';
+function normalizePuzzleSeed(value) {
+  const id = value.trim();
+  return /^[A-Za-z0-9]{1,6}$/.test(id) ? id.toUpperCase() : '';
+}
+function randomPuzzleSeed() {
+  const value = new Uint32Array(1);
+  const combinations = 36 ** 6;
+  do { crypto.getRandomValues(value); } while (value[0] >= combinations);
+  return value[0].toString(36).toUpperCase().padStart(6, '0');
+}
+function seededPuzzleRandom(id) {
+  let state = 2166136261;
+  for (const char of id) state = Math.imul(state ^ char.charCodeAt(0), 16777619);
+  return () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), state | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function publicPuzzleLink(params) {
+  const link = new URL(PUBLIC_GAME_URL);
+  link.search = params.toString();
+  return link.href;
+}
+async function copyPuzzleLink(params) {
+  const link = publicPuzzleLink(params);
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('题目链接已复制');
+  } catch {
+    const field = $('shareText');
+    field.value = link;
+    $('shareDialog').showModal();
+    field.select();
+  }
+}
+function clearChallengeLink() {
+  if (!window.location || !window.history) return;
+  const url = new URL(window.location.href);
+  for (const key of ['v', 'id', 'size', 'parts', 'decoys', 'level', 'rows', 'example', 'board']) {
+    url.searchParams.delete(key);
+  }
+  window.history.replaceState(null, '', url.href);
+}
+function offerPuzzleChallenge(parse, start) {
+  if (!window.location?.search) return;
+  const query = new URLSearchParams(window.location.search);
+  if (![...query.keys()].some(key => ['v', 'id', 'example', 'board'].includes(key))) return;
+  const unique = [...query.keys()].every(key => query.getAll(key).length === 1);
+  const challenge = unique ? parse(query) : null;
+  if (!challenge) {
+    toast('题目链接无效或版本不受支持，已保留当前题目。');
+    clearChallengeLink();
+    return;
+  }
+  const dialog = $('challengeDialog');
+  dialog.showModal();
+  $('declineChallenge').focus();
+  $('declineChallenge').onclick = () => {
+    dialog.close();
+    clearChallengeLink();
+  };
+  dialog.addEventListener('cancel', clearChallengeLink, {once: true});
+  $('acceptChallenge').onclick = () => {
+    dialog.close();
+    start(challenge);
+  };
+}
+let challengeQuery = '';
+function puzzleSaveKey() {
+  return challengeQuery ? SAVE_KEY + '.challenge.' + challengeQuery : SAVE_KEY;
+}
+function switchChallenge(params) {
+  save();
+  challengeQuery = params.toString();
+  const url = new URL(window.location.href);
+  url.search = challengeQuery;
+  window.history.replaceState(null, '', url.href);
+}
+function encodeClues(clues) {
+  return btoa(JSON.stringify(clues)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeClues(encoded) {
+  if (!/^[A-Za-z0-9_-]{1,1600}$/.test(encoded)) return null;
+  try {
+    return JSON.parse(atob(encoded.replace(/-/g, '+').replace(/_/g, '/')));
+  } catch {
+    return null;
+  }
+}
+function numberDialog(current, start) {
+  const input = $('specifiedSeed');
+  input.value = current || '';
+  $('seedError').textContent = '';
+  $('seedDialog').showModal();
+  input.focus();
+  input.select();
+  $('seedForm').onsubmit = event => {
+    event.preventDefault();
+    const id = normalizePuzzleSeed(input.value);
+    if (!id) {
+      $('seedError').textContent = '请输入 1–6 位英文字母或数字。';
+      input.focus();
+      return;
+    }
+    $('seedDialog').close();
+    start(id);
+  };
+}
+function tenSumParams(puzzle) {
+  if (puzzle.kind === 'example') return new URLSearchParams({v: '1', example: '1'});
+  const data = {v: '1', rows: puzzle.rows};
+  if (puzzle.id && puzzle.seedVersion === 1) data.id = puzzle.id;
+  else data.board = encodeClues([puzzle.clues, puzzle.targets]);
+  return new URLSearchParams(data);
+}
+function parseTenSumChallenge(query) {
+  if (query.get('v') !== '1' || ['example','id','board'].filter(key => query.has(key)).length !== 1) return null;
+  if (query.get('example') === '1') return {example: true, params: tenSumParams(E.example)};
+  if (query.has('example') || !/^[3-8]$/.test(query.get('rows') ?? '')) return null;
+  const rows = Number(query.get('rows'));
+  if (query.has('id')) {
+    const id = normalizePuzzleSeed(query.get('id'));
+    return id ? {id, rows, params: new URLSearchParams({v: '1', rows, id})} : null;
+  }
+  const clues = decodeClues(query.get('board'));
+  if (!E.sharedTenSumBoard(rows, clues)) return null;
+  return {rows, clues, params: new URLSearchParams({v: '1', rows, board: encodeClues(clues)})};
+}
  let puzzle=null,values=[],selected=-1,history=[],checked=new Set(),won=false,nextRows=6,elapsedMs=0,startedAt=null,worker=null,workerTimer=null,toastTimer=null;
  const elapsed=()=>elapsedMs+(startedAt===null?0:Math.max(0,Date.now()-startedAt));
  function clock(){const s=Math.floor(elapsed()/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
  function toast(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3600);}
- function save(){try{localStorage.setItem(KEY,JSON.stringify({version:1,puzzle,values,nextRows,elapsedMs:elapsed(),won}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='本次进度无法保存 · 仍可离线游玩';}}
+ function save(){try{localStorage.setItem(puzzleSaveKey(),JSON.stringify({version:1,puzzle,values,nextRows,elapsedMs:elapsed(),won}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='本次进度无法保存 · 仍可离线游玩';}}
  function fresh(p){puzzle=structuredClone(p);values=puzzle.clues.slice();selected=values.findIndex(v=>v===null);history=[];checked.clear();won=false;elapsedMs=0;startedAt=null;render();save();}
- function restore(){
+ function restore(expected){
   try{
-   const s=JSON.parse(localStorage.getItem(KEY));
+   const s=JSON.parse(localStorage.getItem(puzzleSaveKey()));
    if(!s||s.version!==1||!E.validPuzzle(s.puzzle)||!Array.isArray(s.values)||s.values.length!==s.puzzle.clues.length||!s.values.every((v,i)=>(v===null||Number.isInteger(v)&&v>=0&&v<=9)&&(s.puzzle.clues[i]===null||s.puzzle.clues[i]===v)))throw Error();
-   if(E.solve(s.puzzle,{maxMs:350,maxNodes:30000}).status!=='unique')throw Error();
-   puzzle=s.puzzle;values=s.values;nextRows=Number.isInteger(s.nextRows)&&s.nextRows>=3&&s.nextRows<=8?s.nextRows:6;elapsedMs=Number.isFinite(s.elapsedMs)&&s.elapsedMs>=0?s.elapsedMs:0;won=E.validate(puzzle,values).complete;startedAt=won||elapsedMs===0?null:Date.now();selected=values.findIndex((v,i)=>puzzle.clues[i]===null);$('rows').value=nextRows;render();
-  }catch{fresh(E.example);}
+   if(expected){
+    if(s.puzzle.rows!==expected.rows||JSON.stringify(s.puzzle.clues)!==JSON.stringify(expected.clues)||JSON.stringify(s.puzzle.targets)!==JSON.stringify(expected.targets)||JSON.stringify(s.puzzle.solution)!==JSON.stringify(expected.solution))return false;
+   }else if(E.solve(s.puzzle,{maxMs:350,maxNodes:30000}).status!=='unique')throw Error();
+   puzzle=s.puzzle;values=s.values;nextRows=Number.isInteger(s.nextRows)&&s.nextRows>=3&&s.nextRows<=8?s.nextRows:6;elapsedMs=Number.isFinite(s.elapsedMs)&&s.elapsedMs>=0?s.elapsedMs:0;won=E.validate(puzzle,values).complete;startedAt=won||elapsedMs===0?null:Date.now();selected=values.findIndex((v,i)=>puzzle.clues[i]===null);$('rows').value=nextRows;render();return true;
+  }catch{if(!expected)fresh(E.example);return false;}
  }
  function render(){
   const result=E.validate(puzzle,values),invalid=new Set(result.invalid),sr=Math.floor(selected/10),sc=selected%10;
-  $('puzzleName').textContent=`${puzzle.kind==='example'?'教学例题':'随机题目'} · ${puzzle.rows} × 10`;
+  $('puzzleName').textContent=`${puzzle.kind==='example'?'教学例题':'随机题目'} · ${puzzle.rows} × 10${puzzle.id?` · 编号 ${puzzle.id}`:''} `;
   $('sizeLabel').textContent=`${puzzle.rows} × 10`;$('badge').textContent=won?'已完成 ✓':'唯一解已验证';
   let html='<div class="axis" aria-hidden="true"></div>'+Array.from({length:10},(_,c)=>`<div class="axis" aria-hidden="true">${String(c+1).padStart(2,'0')}</div>`).join('');
   for(let r=0;r<puzzle.rows;r++){
@@ -207,30 +377,107 @@ function tenSumEngine() {
  $('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
  document.addEventListener('keydown',e=>{
   const target=e.target instanceof Element?e.target:document.body;
-  if($('modal').open||$('settingsModal').open||target.closest('select,input,textarea')||e.altKey)return;
+  if($('modal').open||$('settingsModal').open||$('shareDialog').open||$('challengeDialog').open||$('seedDialog').open||target.closest('select,input,textarea')||e.altKey)return;
   if(e.ctrlKey||e.metaKey){if(e.key.toLowerCase()==='z'){e.preventDefault();undo();}return;}
   if(target.closest('button')&&!target.closest('[data-cell]')&&!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
   if(/^[0-9]$/.test(e.key)){e.preventDefault();input(Number(e.key));focusCell();}
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();input(null);focusCell();}
   else if(e.key.startsWith('Arrow')){e.preventDefault();const i=Math.max(0,selected),r=Math.floor(i/10),c=i%10;select(e.key==='ArrowUp'?Math.max(0,r-1)*10+c:e.key==='ArrowDown'?Math.min(puzzle.rows-1,r+1)*10+c:e.key==='ArrowLeft'?r*10+Math.max(0,c-1):r*10+Math.min(9,c+1),true);}
  });
- function cancelGeneration(){if(worker)worker.terminate();worker=null;clearTimeout(workerTimer);$('generating').classList.remove('visible');$('newGame').innerHTML='<span aria-hidden="true">＋</span> 随机新题';}
- function newGame(){
-  cancelGeneration();$('generating').classList.add('visible');$('newGame').textContent='↻ 重新生成';
-  let url;
-  try{
-   const code=`const E=(${tenSumEngine.toString()})();onmessage=e=>{try{postMessage({puzzle:E.generate(e.data.rows)})}catch(error){postMessage({error:error.message})}};`;
-   url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));const w=new Worker(url);URL.revokeObjectURL(url);worker=w;
-   w.onmessage=e=>{if(worker!==w)return;const p=e.data.puzzle;cancelGeneration();if(e.data.error||!E.validPuzzle(p)){toast('本次生成未能完成，原题与进度已保留，请重试。');return;}
-    const apply=()=>{fresh(p);toast('新题已就绪，只有一个解。');};
-    if(!won&&values.some((v,i)=>puzzle.clues[i]===null&&v!==null))confirmReplace('开始新题','新题已准备好。开始后会替换当前题目与填写进度。',apply);else apply();
+ function cancelGeneration(){if(worker)worker.terminate();worker=null;clearTimeout(workerTimer);$('generating').classList.remove('visible');$('newGame').textContent='随机新题';}
+ function solveTenSumChallenge(task, onReady) {
+  cancelGeneration();
+  $('generating').classList.add('visible');
+  $('newGame').textContent = '↻ 重新生成';
+  try {
+   const code = 'const E=(' + tenSumEngine.toString() + ')();const seededPuzzleRandom=' + seededPuzzleRandom.toString() + ';onmessage=' + (({data}) => {
+    try {
+     if (data.clues) {
+      const puzzle = E.sharedTenSumBoard(data.rows, data.clues);
+      const answer = E.solve(puzzle, {maxMs: Infinity, maxNodes: 500000});
+      if (answer.status !== 'unique') throw Error('分享题目未通过唯一解验证。');
+      puzzle.solution = answer.solution;
+      postMessage({puzzle});
+      return;
+     }
+     const puzzle = E.generate(data.rows, {rng: seededPuzzleRandom(data.id), maxMs: Infinity, maxMsPerCheck: Infinity, maxNodesPerCheck: 30000});
+     puzzle.id = data.id;
+     puzzle.seedVersion = 1;
+     postMessage({puzzle});
+    } catch (error) { postMessage({error: error.message}); }
+   }).toString() + ';';
+   const url = URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
+   let w;
+   try { w = new Worker(url); } finally { URL.revokeObjectURL(url); }
+   worker = w;
+   w.onmessage = ({data}) => {
+    if (worker !== w) return;
+    cancelGeneration();
+    if (data.error || !E.validPuzzle(data.puzzle)) {
+     toast(task.clues ? '无法验证分享题目，原题与进度已保留。' : '本次生成未能完成，原题与进度已保留，请重试。');
+     return;
+    }
+    onReady(data.puzzle);
    };
-   w.onerror=e=>{if(worker!==w)return;e.preventDefault();cancelGeneration();toast('生成失败，原题与进度已保留，请重试。');};
-   workerTimer=setTimeout(()=>{if(worker!==w)return;cancelGeneration();toast('生成超时，原题与进度已保留，请重试。');},10000);w.postMessage({rows:nextRows});
-  }catch{if(url)URL.revokeObjectURL(url);cancelGeneration();toast('当前环境不支持后台生成，请使用现代浏览器打开；当前题目仍可游玩。');}
+   w.onerror = event => {
+    if (worker !== w) return;
+    event.preventDefault();
+    cancelGeneration();
+    toast('生成失败，原题与进度已保留，请重试。');
+   };
+   workerTimer = setTimeout(() => {
+    if (worker !== w) return;
+    cancelGeneration();
+    toast('生成超时，原题与进度已保留，请重试。');
+   }, 10000);
+   w.postMessage({id: task.id, rows: task.rows, clues: task.clues});
+  } catch {
+   cancelGeneration();
+   toast('当前环境不支持后台生成，当前题目仍可游玩。');
+  }
  }
- $('newGame').onclick=newGame;
- restore();setInterval(()=>{$('timer').textContent=clock();},1000);setInterval(()=>{if(startedAt!==null)save();},10000);window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+ function startNumberedTenSum(id) {
+  solveTenSumChallenge({id, rows: nextRows}, next => {
+   const apply = () => {
+    if (challengeQuery) switchChallenge(tenSumParams(next));
+    fresh(next);
+    toast('新题已就绪，只有一个解。');
+   };
+   if (!won && values.some((value, i) => puzzle.clues[i] === null && value !== null)) {
+    confirmReplace('开始新题','新题已准备好。开始后会替换当前题目与填写进度。',apply);
+   } else apply();
+  });
+ }
+ function newGame() { startNumberedTenSum(randomPuzzleSeed()); }
+ $('newGame').onclick = newGame;
+ $('specify').onclick = () => numberDialog(puzzle?.id, startNumberedTenSum);
+ $('closeSeed').onclick = () => $('seedDialog').close();
+ $('share').onclick = () => {
+  if (puzzle) return copyPuzzleLink(tenSumParams(puzzle));
+ };
+ $('answer').onclick = () => {
+  if (!puzzle) return;
+  const current = puzzle;
+  confirmReplace('查看答案', '将显示本题的完整答案。关闭后可以继续填写。', () => {
+   const cells = current.solution.map((value, i) => '<span class="' + (current.clues[i] === null ? 'answer-digit' : 'fixed') + '">' + value + '</span>');
+   const totals = current.targets.map(value => '<span class="target">' + value + '</span>');
+   modal('本题答案', '<div class="example-board" aria-label="本题完整答案">' + [...cells, ...totals].join('') + '</div>');
+  });
+ };
+ restore();
+ offerPuzzleChallenge(parseTenSumChallenge, task => {
+  const apply = next => {
+   switchChallenge(task.params);
+   if (!restore(next)) {
+    nextRows = next.rows;
+    fresh(next);
+   }
+   toast('挑战题已就绪。');
+  };
+  if (task.example) apply(E.example);
+  else solveTenSumChallenge(task, apply);
+ });
+ setInterval(()=>{$('timer').textContent=clock();},1000);setInterval(()=>{if(startedAt!==null)save();},10000);window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 })();
 </script>
 </body>

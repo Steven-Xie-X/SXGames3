@@ -181,6 +181,7 @@ input,select,textarea{width:100%;min-width:0;color:var(--text);border:1px solid 
 
 .main-actions{grid-column:1/-1}
 @media(min-width:760px){.topbar{row-gap:0}}
+#shareText{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:90px;resize:vertical}
 </style>
 </head>
 <body>
@@ -189,7 +190,7 @@ input,select,textarea{width:100%;min-width:0;color:var(--text);border:1px solid 
 <header class="topbar">
   <nav class="icon-group" aria-label="设置与规则"><button class="icon" id="settings" title="题目设置" aria-label="题目设置"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#253d5a"/><circle cx="16" cy="17" r="3" fill="#253d5a"/></svg></button><button class="icon" id="help" title="游戏规则" aria-label="游戏规则"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 0 1 5.2 0c0 2-2.6 2.2-2.6 4M12 17h.01"/></svg></button></nav>
   <div class="title-center"><h1>拼图扫雷</h1></div>
-  <nav class="icon-group right" aria-label="分享与答案"><button class="icon" id="share" title="分享题目编号" aria-label="分享题目编号"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/></svg></button><button class="icon accent" id="answer" title="查看本题答案" aria-label="查看本题答案"><svg viewBox="0 0 24 24"><path d="M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7M8 15h8v4H8zM10 22h4M9 8c0-2 1-3 3-3"/></svg></button></nav>
+  <nav class="icon-group right" aria-label="分享与答案"><button class="icon" id="share" title="分享本题" aria-label="分享本题"><svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 11a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6"/></svg></button><button class="icon accent" id="answer" title="查看本题答案" aria-label="查看本题答案"><svg viewBox="0 0 24 24"><path d="M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7M8 15h8v4H8zM10 22h4M9 8c0-2 1-3 3-3"/></svg></button></nav>
   <div class="main-actions"><button class="hero start" id="newPuzzle">随机新题</button><button class="hero specify" id="specify">指定编号</button></div>
 </header>
 <div class="dashboard">
@@ -254,7 +255,17 @@ input,select,textarea{width:100%;min-width:0;color:var(--text);border:1px solid 
 <dialog id="helpDialog"><button class="close" data-close="helpDialog" aria-label="关闭">×</button><h2>先拼图，再标记雷位</h2><ol><li><strong>按需生成。</strong>初始或保存新参数后为空盘。点击“随机新题”，或通过“指定编号”输入编号生成。题目显示后立即计时，雷数由题面随机确定。</li><li><strong>拼合盘面。</strong>碎片只能平移，不可旋转、镜像、重叠或越界。选择碎片后以外接框中心对准落点。鼠标、触控笔和触屏均可拖放，也可直接拖动盘面上的碎片调整位置；非法落点保留原位置。</li><li><strong>快速撤回。</strong>已放置碎片单击选中、双击撤回，盘面与碎片池均支持；也可使用取回按钮或撤销。撤回后取消选中，需要主动选择后再放置。</li><li><strong>干扰碎片。</strong>有干扰块时不必使用全部碎片。每个干扰块都能参与一种完整拼法，并在不同雷数下有扫雷解，但不能参与目标雷数的有效答案。铺满后继续停留在拼图阶段，点击“进入扫雷”才开始作答；需要调整可返回拼图。</li><li><strong>标记并提交。</strong>触屏或键盘点击非数字格，依次标为旗帜、空白、未标记；鼠标左键标空白，右键标旗帜，再次使用同一按键可撤销。数字周围八格的旗帜数量与数字一致时，点击数字可将周围剩余非数字、非旗帜格标为空白。快捷操作仅依据当前旗帜，不保证判断正确。只有初始数字提供线索；标记过程不自动核对。点击“提交答案”才检查旗帜是否符合数字和目标雷数，不需要标完空白。</li></ol><p>雷数范围为总格数的 15%–60%，下限向上取整、上限向下取整；3×3 可遇到 2–5 颗雷。目标雷数下只有一种数字布局及雷位组合；相同内容碎片的编号互换视为等价。</p><p>1-6 版本内，相同编号、规格、基础碎片数及干扰块数可复现同题。严格验证超限时需更换编号或调整参数，不会降低唯一性要求。</p><p>手机支持全部或单块显示；灯泡中有参考拼法与雷位，使用后记录“已使用辅助”。</p></dialog>
 <dialog id="seedDialog" aria-labelledby="seedTitle"><button class="close" data-close="seedDialog" aria-label="关闭">×</button><h2 id="seedTitle">指定编号</h2><form id="seedForm" novalidate><label for="specifiedSeed">题目编号（1–6 位字母或数字）</label><input id="specifiedSeed" maxlength="6" autocomplete="off" inputmode="text" style="text-transform:uppercase"><p id="seedError" class="error-text" role="alert"></p><div class="modal-actions"><button type="button" data-close="seedDialog">取消</button><button class="primary" type="submit">生成题目</button></div></form></dialog>
 <dialog id="answerDialog"><button class="close" data-close="answerDialog" aria-label="关闭">×</button><h2>本题参考答案</h2><p>碎片参考布局：同一字母表示同一块。</p><div class="answer-grid" id="partitionAnswer"></div><p>完整雷区：红色符号表示地雷，其余仅保留初始数字与安全空白格。</p><div class="answer-grid" id="mineAnswer"></div><button class="primary" id="auto">按答案拼好</button><p class="small">查看答案后，本轮将记录“已使用辅助”。</p></dialog>
-<dialog id="shareDialog"><button class="close" data-close="shareDialog" aria-label="关闭">×</button><h2>分享同一道题</h2><p>复制下面的文字，将编号和参数发给朋友。</p><textarea id="shareText" readonly aria-label="题目分享信息"></textarea></dialog>
+<dialog id="challengeDialog" aria-labelledby="challengeTitle">
+  <h2 id="challengeTitle">尝试挑战本题？</h2>
+  <p>打开分享的题目，开始你的挑战。</p>
+  <div class="modal-actions"><button class="" id="declineChallenge">取消</button><button class="primary" id="acceptChallenge">开始挑战</button></div>
+</dialog>
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+  <h2 id="shareTitle">分享本题</h2>
+  <p>复制下面的题目链接，发给朋友即可挑战同一道题。</p>
+  <textarea id="shareText" readonly aria-label="本题分享链接"></textarea>
+  <div class="modal-actions"><form method="dialog"><button class="">关闭</button></form></div>
+</dialog>
 <div class="toast" id="toast" hidden role="status"></div>
 <script>
 
@@ -268,6 +279,65 @@ const COLORS=['#33869b','#c28a32','#8e76b1','#3b9576','#c46d82','#647eb7','#c17b
 const pieceColor=id=>COLORS[id]??`hsl(${(id*137.5)%360} 70% 64%)`;
 const pieceName=id=>{let label='';for(let n=id+1;n>0;n=Math.floor((n-1)/26))label=String.fromCharCode(65+(n-1)%26)+label;return label};
 const $=id=>document.getElementById(id);
+const PUBLIC_GAME_URL = 'https://steven-xie-x.github.io/SXGames3/SpatialMinesweeper/SpatialMinesweeper1-6.html';
+function publicPuzzleLink(params) {
+  const link = new URL(PUBLIC_GAME_URL);
+  link.search = params.toString();
+  return link.href;
+}
+async function copyPuzzleLink(params) {
+  const link = publicPuzzleLink(params);
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('题目链接已复制');
+  } catch {
+    const field = $('shareText');
+    field.value = link;
+    $('shareDialog').showModal();
+    field.select();
+  }
+}
+function clearChallengeLink() {
+  if (!window.location || !window.history) return;
+  const url = new URL(window.location.href);
+  for (const key of ['v', 'id', 'size', 'parts', 'decoys', 'level', 'rows', 'example', 'board']) {
+    url.searchParams.delete(key);
+  }
+  window.history.replaceState(null, '', url.href);
+}
+function offerPuzzleChallenge(parse, start) {
+  if (!window.location?.search) return;
+  const query = new URLSearchParams(window.location.search);
+  if (![...query.keys()].some(key => ['v', 'id', 'example', 'board'].includes(key))) return;
+  const unique = [...query.keys()].every(key => query.getAll(key).length === 1);
+  const challenge = unique ? parse(query) : null;
+  if (!challenge) {
+    toast('题目链接无效或版本不受支持，已保留当前题目。');
+    clearChallengeLink();
+    return;
+  }
+  const dialog = $('challengeDialog');
+  dialog.showModal();
+  $('declineChallenge').focus();
+  $('declineChallenge').onclick = () => {
+    dialog.close();
+    clearChallengeLink();
+  };
+  dialog.addEventListener('cancel', clearChallengeLink, {once: true});
+  $('acceptChallenge').onclick = () => {
+    dialog.close();
+    start(challenge);
+  };
+}
+function parseMinesweeperChallenge(query) {
+ const requestedId = query.get('id')?.trim() ?? '';
+ if (query.get('v') !== '1-6' || !/^[A-Za-z0-9]{1,6}$/.test(requestedId)) return null;
+ const id = requestedId.toUpperCase();
+ if (!['size', 'parts', 'decoys'].every(key => /^\d{1,2}$/.test(query.get(key) ?? ''))) return null;
+ const size = Number(query.get('size')), parts = Number(query.get('parts')), decoys = Number(query.get('decoys'));
+ if (size < MIN_SIZE || size > MAX_SIZE || parts < 2 || parts > maxPieces(size) || decoys > MAX_DECOYS) return null;
+ return {id, size, parts, decoys};
+}
 // 本地首页位于相邻的“首页”文件夹；线上首页位于网站根目录。
 if(window.location?.protocol==='file:')$('homeLink').href='../首页/index.html';
 let seed='', mineCount=null, mines=new Set(), clues=[], pieces=[], activeClues=[], trayOrder=[];
@@ -865,7 +935,7 @@ function openSettings(){
 }
 $('settingsSize').onchange=()=>{const size=Number($('settingsSize').value);$('settingsPieces').max=maxPieces(size);$('settingsPieces').value=size;updateSettingsPreview()};
 $('settingsPieces').oninput=updateSettingsPreview;$('settingsDecoys').oninput=updateSettingsPreview;
-$('newPuzzle').onclick=async()=>{if(await generatePuzzle(freshSeed()))toast('新题已生成，计时开始')};
+$('newPuzzle').onclick=async()=>{if(await generatePuzzle(freshSeed())){clearChallengeLink();toast('新题已生成，计时开始')}};
 $('settings').onclick=openSettings;
 $('specify').onclick=()=>{$('specifiedSeed').value=seed;$('seedError').textContent='';$('seedDialog').showModal();$('specifiedSeed').focus()};
 $('settingsForm').onsubmit=event=>{
@@ -873,24 +943,28 @@ $('settingsForm').onsubmit=event=>{
  if(!Number.isInteger(size)||size<MIN_SIZE||size>MAX_SIZE){$('settingsError').textContent='请选择有效的盘面大小。';return}
  if(!Number.isInteger(amount)||amount<2||amount>maxPieces(size)){$('settingsError').textContent=`基础碎片数应为 2–${maxPieces(size)} 的整数。`;return}
  if(!Number.isInteger(decoys)||decoys<0||decoys>MAX_DECOYS){$('settingsError').textContent='干扰块数应为 0–26 的整数。';return}
- if(size!==N||amount!==pieceCount||decoys!==decoyCount){if(generationJob)generationJob.cancel();N=size;pieceCount=amount;decoyCount=decoys;clearPuzzle()}
+ if(size!==N||amount!==pieceCount||decoys!==decoyCount){if(generationJob)generationJob.cancel();N=size;pieceCount=amount;decoyCount=decoys;clearPuzzle();clearChallengeLink()}
  $('settingsDialog').close();
 };
 $('seedForm').onsubmit=async event=>{
- event.preventDefault();const id=$('specifiedSeed').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{1,6}$/.test(id)){$('seedError').textContent='编号需为 1–6 位字母或数字。';$('specifiedSeed').focus();return}
- $('seedDialog').close();if(await generatePuzzle(id))toast('指定题目已生成，计时开始');
+ event.preventDefault();const input=$('specifiedSeed').value.trim();
+ if(!/^[A-Za-z0-9]{1,6}$/.test(input)){$('seedError').textContent='编号需为 1–6 位字母或数字。';$('specifiedSeed').focus();return}
+ $('seedDialog').close();if(await generatePuzzle(input.toUpperCase())){clearChallengeLink();toast('指定题目已生成，计时开始');}
 };
-$('share').onclick=async()=>{
- if(!seed)return;
- const message=`拼图扫雷 · 编号 ${seed} · ${N}×${N} · 基础碎片 ${pieceCount} 块 · 干扰块 ${decoyCount} 块 · 目标 ${mineCount} 颗雷。打开 SpatialMinesweeper1-6.html，使用相同编号和参数即可复现（仅适用于 1-6 版本）。`;
- try{await navigator.clipboard.writeText(message);toast('编号和参数已复制')}catch{$('shareText').value=message;$('shareDialog').showModal();$('shareText').select()}
+$('share').onclick=()=>{
+ if (!seed) return;
+ return copyPuzzleLink(new URLSearchParams({v: '1-6', id: seed, size: N, parts: pieceCount, decoys: decoyCount}));
 };
 // Hover and every input device share the exact same centered anchor.
 $('board').addEventListener('pointermove',e=>{if(drag||phase!=='puzzle'||generationJob||selected===null||pieces[selected].pos)return;showGhost(pieces[selected],placementAtPointer(pieces[selected],e.clientX,e.clientY))});
 $('board').addEventListener('pointerleave',()=>{if(!drag)clearGhost()});
 
-setInterval(()=>{if(startTime===null)return;let t=Math.floor(((finishTime??Date.now())-startTime)/1000);$('timer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},500);clearPuzzle();
+setInterval(()=>{if(startTime===null)return;let t=Math.floor(((finishTime??Date.now())-startTime)/1000);$('timer').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')},500);
+clearPuzzle();
+offerPuzzleChallenge(parseMinesweeperChallenge, async ({id, size, parts, decoys}) => {
+ if (await generatePuzzle(id, size, parts, decoys)) toast('挑战题已就绪，计时开始');
+});
+
 
 
 </script>
