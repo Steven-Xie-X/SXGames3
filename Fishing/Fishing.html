@@ -34,27 +34,28 @@ dialog{border:1px solid #dde9e3;border-radius:22px;box-shadow:0 20px 100px #173f
 .hero.specify:hover{background:#c7e4f6}
 @media(max-width:440px){.main-actions .hero{min-width:0;flex:0 1 136px;padding-inline:9px}.main-actions{gap:8px}}
 
+[hidden]{display:none!important}.page-nav{justify-content:space-between}.account-button{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#fff9;font-size:12px}.rank-entry{display:flex;flex-direction:column;align-items:center;gap:5px}.rank-entry .icon{height:37px}.challenge-entry{padding:4px 7px;font-size:10px;border-radius:7px;background:#e4f2e9;color:var(--teal);white-space:nowrap}.mode-group{display:flex;align-items:center;gap:7px}.mode-label{font-size:11px;font-weight:600;white-space:nowrap}.exit-challenge{font-size:11px;color:#9b6643;text-decoration:underline;white-space:nowrap}.auth-tabs{display:flex;gap:8px;margin-bottom:15px}.leader-scroll{overflow:auto;margin-top:12px}.leader-table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left;font-size:12px}.leader-table th{font-weight:700;font-size:14px;padding:12px 6px;border-bottom:1px solid #c9dfd4;color:var(--ink)}.leader-table td{padding:12px 6px;border-bottom:1px solid #eef3ef}.leader-table th:nth-child(2){width:42%}dialog input{width:100%;border:1px solid #ccdeda;border-radius:9px;background:#f5faf7;padding:10px;margin:7px 0 13px;color:var(--ink)}dialog label{font-size:12px}#authMessage,#recoveryMessage{white-space:pre-wrap;overflow-wrap:anywhere}#statusTag:empty{display:none}@media(max-width:759px){.icon-group.right{gap:4px}.rank-entry .icon{height:32px}.challenge-entry{font-size:9px;padding:3px 4px}.topbar{column-gap:5px}.leader-table th{font-size:12px}.leader-table td{font-size:11px}.mode-label{font-size:10px}}
 </style>
 </head>
 <body>
 <div class="app">
- <nav class="page-nav" aria-label="页面导航"><a class="home-link" id="homeLink" href="../index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg><span>返回首页</span></a></nav>
+ <nav class="page-nav" aria-label="页面导航"><a class="home-link" id="homeLink" href="../index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg><span>返回首页</span></a><button class="account-button" id="account" title="注册 / 登录" aria-label="注册 / 登录">账号</button></nav>
  <header class="topbar">
   <nav class="icon-group" aria-label="设置与规则">
    <button class="icon" id="settings" title="题目设置" aria-label="题目设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#f0f6f3"/><circle cx="16" cy="17" r="3" fill="#f0f6f3"/></svg></button>
    <button class="icon" id="rules" title="游戏规则与例题" aria-label="游戏规则与例题"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 0 1 5.2 0c0 2-2.6 2.2-2.6 4M12 17h.01"/></svg></button>
   </nav>
   <div class="title-center"><h1>钓鱼</h1><small>FISHING · 湖畔逻辑游戏</small></div>
-  <nav class="icon-group right" aria-label="分享与答案"><button class="icon" id="share" title="分享本题" aria-label="分享本题" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 11a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6"/></svg></button><button class="icon accent" id="answer" title="查看本题答案" aria-label="查看本题答案" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7M8 15h8v4H8zM10 22h4M9 8c0-2 1-3 3-3"/></svg></button></nav>
+  <nav class="icon-group right" aria-label="排行榜、分享与答案"><div class="rank-entry"><button class="challenge-entry" id="enterRanked">挑战模式</button><button class="icon" id="leaderboard" title="排行榜" aria-label="排行榜"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v3a4 4 0 0 0 5 4M17 5h4v3a4 4 0 0 1-5 4M12 14v5M7 21h10M9 19h6"/></svg></button></div><button class="icon" id="share" title="分享本题" aria-label="分享本题" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 11a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6"/></svg></button><button class="icon accent" id="answer" title="查看本题答案" aria-label="查看本题答案" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15c0-2-3-3-3-7a7 7 0 0 1 14 0c0 4-3 5-3 7M8 15h8v4H8zM10 22h4M9 8c0-2 1-3 3-3"/></svg></button></nav>
   <div class="main-actions"><button class="primary hero" id="newGame">随机新题</button><button class="hero specify" id="specify">指定编号</button></div>
  </header>
  <div class="dashboard" aria-label="本局状态">
-  <span class="tag" id="statusTag">尚未开始</span>
+  <div class="mode-group"><span class="mode-label" id="modeLabel">练习模式</span><span class="tag" id="statusTag">尚未开始</span><button id="exitRanked" class="exit-challenge" hidden>退出挑战</button></div>
   <div class="metrics"><div class="metric"><span>盘面</span><b id="boardSize">7 × 7</b></div><div class="metric"><span>已钓鱼</span><b id="fishCount">—</b></div><div class="metric"><span>覆盖</span><b id="coverage">—</b></div><div class="metric"><span>用时</span><b class="timer" id="timer">00:00</b></div></div>
  </div>
  <main class="layout">
   <section class="board-card" aria-label="游戏棋盘">
-   <div class="panel-head"><h2 id="puzzleTitle">等待开局</h2><span class="generation" id="generation" role="status" aria-live="polite">正在寻找唯一解题目…</span></div>
+   <div class="panel-head"><h2 id="puzzleTitle">等待开局</h2><span class="generation" id="generation" role="status" aria-live="polite">正在准备新题…</span></div>
    <div class="board-shell"><div class="board-wrap"><div class="board" id="board" tabindex="-1" role="img" aria-label="空棋盘，点击随机新题开始" aria-describedby="boardNote"></div></div></div>
    <p class="board-note" id="boardNote">点击“随机新题”开始，也可以先阅读规则中的例题。</p>
    <div class="actions">
@@ -97,6 +98,8 @@ dialog{border:1px solid #dde9e3;border-radius:22px;box-shadow:0 20px 100px #173f
     <div class="dialog-actions"><button class="secondary" type="button" id="closeSeed">取消</button><button class="primary" type="submit">生成题目</button></div>
   </form>
 </dialog>
+<script src="./supabase-client.js"></script>
+<script src="./fishing-config.js"></script>
 <script id="engine">
 // Pure rules and generation engine, shared with the offline worker and verification script.
 function fishingEngine() {
@@ -280,7 +283,7 @@ function offerPuzzleChallenge(parse, start) {
   dialog.addEventListener('cancel', clearChallengeLink, {once: true});
   $('acceptChallenge').onclick = () => {
     dialog.close();
-    start(challenge);
+    if(rankedMode){toast('请先退出当前挑战模式。');return;}start(challenge);
   };
 }
 let challengeQuery = '';
@@ -341,7 +344,7 @@ function parseFishingChallenge(query) {
   if (!E.sharedFishingBoard(level, clues)) return null;
   return {level, clues, params: new URLSearchParams({v: '1', level, board: encodeClues(clues)})};
 }
- const labels={easy:'入门',normal:'标准',hard:'挑战'},notes={easy:'5 × 5 棋盘 · 短线入门',normal:'7 × 7 棋盘 · 数字渔夫',hard:'9 × 9 棋盘 · 可能出现“？”'};
+ const labels={easy:'入门',normal:'标准',hard:'进阶',ranked:'8×8 复盘'},notes={easy:'5 × 5 棋盘 · 短线入门',normal:'7 × 7 棋盘 · 数字渔夫',hard:'9 × 9 棋盘 · 可能出现“？”'};
  let state,history=[],gesture=null,cursor=null,keyboardMode=false,worker=null,workerTimer=null,level='normal',toastTimer;
  const color=i=>{
   if(i<palette.length)return palette[i];
@@ -349,17 +352,17 @@ function parseFishingChallenge(query) {
   return '#'+f(0)+f(8)+f(4);
  },tint=i=>color(i)+'16';
  function toast(message){$('toast').textContent=message;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
- function elapsed(){return state.elapsed+(state.startedAt?Date.now()-state.startedAt:0);}
+ function elapsed(){if(rankedMode&&rankedRun?.status==='active')return rankedRun.elapsedBase+Date.now()-rankedRun.localStart;return state.elapsed+(state.startedAt?Date.now()-state.startedAt:0);}
  function clock(){const seconds=Math.floor(elapsed()/1000);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
  function startClock(){if(!state.startedAt&&!state.won)state.startedAt=Date.now();}
- function save(){try{localStorage.setItem(puzzleSaveKey(),JSON.stringify({...state,elapsed:elapsed(),startedAt:null,level}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='离线可玩 · 本次进度未能保存';}}
+ function save(){if(rankedMode){saveRanked();return;}try{localStorage.setItem(puzzleSaveKey(),JSON.stringify({...state,elapsed:elapsed(),startedAt:null,level}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='离线可玩 · 本次进度未能保存';}}
  function fresh(p){state={puzzle:clone(p),paths:p.fishermen.map(f=>[f.cell]),selected:0,elapsed:0,startedAt:null,revealed:false,won:false};history=[];gesture=null;cursor=null;keyboardMode=false;if($('modal').open)$('modal').close();render();save();}
  function emptyGame(){state={puzzle:null,paths:[],selected:null,elapsed:0,startedAt:null,revealed:false,won:false};history=[];gesture=null;cursor=null;keyboardMode=false;render();save();}
  function restore(expected){
   try {
    const s=JSON.parse(localStorage.getItem(puzzleSaveKey()));if(!expected&&s&&labels[s.level])level=s.level;if(!s||!s.puzzle)throw Error();const p=s.puzzle;
    if(expected&&(p.size!==expected.size||JSON.stringify(p.fishermen)!==JSON.stringify(expected.fishermen)||JSON.stringify(p.fish)!==JSON.stringify(expected.fish)))return false;
-   if(![5,7,9].includes(p.size)||p.kind!=='random'||!labels[p.level]||!Array.isArray(p.fishermen)||!p.fishermen.length||p.fishermen.length!==p.fish.length)throw Error();
+   if(![5,7,8,9].includes(p.size)||p.kind!=='random'||!labels[p.level]||!Array.isArray(p.fishermen)||!p.fishermen.length||p.fishermen.length!==p.fish.length)throw Error();
    const cells=[...p.fish,...p.fishermen.map(f=>f.cell)];if(new Set(cells).size!==cells.length||cells.some(c=>!Number.isInteger(c)||c<0||c>=p.size*p.size)||p.fishermen.some(f=>f.length!==null&&(!Number.isInteger(f.length)||f.length<2||f.length>p.size*p.size)))throw Error();
    if(!E.validate(p,s.paths).ok||!E.validate(p,p.solution).complete)throw Error();
    state={puzzle:p,paths:s.paths,selected:Number.isInteger(s.selected)&&s.selected>=0&&s.selected<p.fishermen.length?s.selected:0,elapsed:Number.isFinite(s.elapsed)&&s.elapsed>=0?s.elapsed:0,startedAt:null,revealed:!!s.revealed,won:E.validate(p,s.paths).complete};
@@ -380,6 +383,7 @@ function parseFishingChallenge(query) {
   return svg+'</svg>';
  }
  function render(){
+  renderOnline();
   const p=state.puzzle,n=p?p.size:{easy:5,normal:7,hard:9}[level];
   $('board').setAttribute('data-empty',String(!p));$('board').setAttribute('tabindex',p?'0':'-1');$('board').setAttribute('role',p?'application':'img');
   $('boardSize').textContent=n+' × '+n;$('timer').textContent=clock();
@@ -393,12 +397,12 @@ function parseFishingChallenge(query) {
   }
   const r=E.validate(p,state.paths),i=state.selected,path=state.paths[i],f=p.fishermen[i],done=p.fish.includes(path.at(-1));
   $('board').innerHTML=boardSvg(p,state.paths);$('board').setAttribute('aria-label',`${p.size}乘${p.size}钓鱼棋盘。已钓到${r.connected}条鱼，共${p.fish.length}条。方向键移动光标，回车选格。`);
-  $('puzzleTitle').textContent=labels[p.level]+' · 钓鱼盘面'+(p.id?' · 编号 '+p.id:'');$('statusTag').textContent=state.revealed?'已查看答案':state.won?'全部钓到了！':'唯一解';
+  $('puzzleTitle').textContent=(rankedMode?'挑战 · 8×8':labels[p.level]+' · 钓鱼盘面')+(p.id&&(!rankedMode||rankedRun.status==='completed')?' · 编号 '+p.id:'');$('statusTag').textContent=state.revealed?'已查看答案':state.won?'全部钓到了！':'';
   $('fishCount').textContent=r.connected+' / '+p.fish.length;$('coverage').textContent=r.covered+' / '+p.size*p.size;$('progressFill').style.width=r.covered/(p.size*p.size)*100+'%';
   if(!keyboardMode)$('boardNote').textContent='从渔夫出发，沿格子中心连到鱼。线长包含两端。';
   $('selection').innerHTML=`<div class="selection"><div class="number-token" style="--color:${color(i)};--tint:${tint(i)}">${f.length??'?'}</div><div><div class="selection-title">${done?'已钓到一条鱼':'第 '+(i+1)+' 位渔夫'}</div><div class="selection-sub">已连 ${path.length} 格 / ${f.length===null?'不限长度':f.length+' 格'}</div></div></div><div class="length-track"><i style="background:${color(i)};width:${f.length===null?(done?100:Math.min(90,path.length*8)):path.length/f.length*100}%"></i></div><p class="selection-hint">${done?'点击线路中的格子可回退修改。':f.length===null?'“？”可以使用任意长度的钓线。':'还需 '+(f.length-path.length)+' 格，终点要落在鱼上。'}</p>`;
   $('roster').innerHTML=p.fishermen.map((f,j)=>`<button class="fisher-btn${j===i?' active':''}${p.fish.includes(state.paths[j].at(-1))?' done':''}" data-fisher="${j}" style="--color:${color(j)};--tint:${tint(j)};color:${color(j)}" aria-label="第${j+1}位渔夫，已连${state.paths[j].length}格，目标${f.length??'不限'}格" aria-pressed="${j===i}"><span class="fisher-number">${f.length??'?'}</span><span class="fisher-meta">渔夫 ${String(j+1).padStart(2,'0')}<small>${state.paths[j].length} / ${f.length??'不限'} 格</small></span></button>`).join('');
-  $('undo').disabled=!history.length;$('clear').disabled=path.length===1;$('reset').disabled=state.paths.every(a=>a.length===1)&&!state.revealed;
+  $('undo').disabled=!history.length;$('clear').disabled=path.length===1;$('reset').disabled=state.paths.every(a=>a.length===1)&&!state.revealed;renderRankedControls();
  }
  function snapshot(){return {paths:clone(state.paths),selected:state.selected};}
  function record(before){if(JSON.stringify(before.paths)!==JSON.stringify(state.paths)){history.push(before);if(history.length>1000)history.shift();state.won=false;startClock();}}
@@ -420,7 +424,7 @@ function parseFishingChallenge(query) {
  }
  function cellAt(e){const r=$('board').getBoundingClientRect(),n=state.puzzle.size,x=(e.clientX-r.left)/r.width*n,y=(e.clientY-r.top)/r.height*n;return x>=0&&x<n&&y>=0&&y<n?Math.floor(y)*n+Math.floor(x):null;}
  $('board').addEventListener('pointerdown',e=>{
-  if(!state.puzzle||e.button!==0||gesture)return;const c=cellAt(e);if(c===null)return;e.preventDefault();$('board').focus({preventScroll:true});keyboardMode=false;cursor=c;$('boardNote').textContent='从渔夫出发，沿格子中心连到鱼。线长包含两端。';
+  if(!state.puzzle||rankedLocked()||e.button!==0||gesture)return;const c=cellAt(e);if(c===null)return;e.preventDefault();$('board').focus({preventScroll:true});keyboardMode=false;cursor=c;$('boardNote').textContent='从渔夫出发，沿格子中心连到鱼。线长包含两端。';
   gesture={before:snapshot(),pointer:e.pointerId,last:c,restart:state.puzzle.fishermen.some(f=>f.cell===c)};visit(c);$('board').setPointerCapture(e.pointerId);
  });
  $('board').addEventListener('pointermove',e=>{
@@ -432,27 +436,27 @@ function parseFishingChallenge(query) {
  function endPointer(e,cancel){if(!gesture||gesture.pointer!==e.pointerId)return;const g=gesture;gesture=null;if(cancel){state.paths=g.before.paths;state.selected=g.before.selected;render();save();}else finish(g.before);}
  $('board').addEventListener('pointerup',e=>endPointer(e,false));$('board').addEventListener('pointercancel',e=>endPointer(e,true));$('board').addEventListener('lostpointercapture',e=>{if(gesture)endPointer(e,true);});
  $('board').addEventListener('keydown',e=>{
-  if(!state.puzzle)return;const n=state.puzzle.size;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keyboardMode=true;if(cursor===null)cursor=state.paths[state.selected].at(-1);const d={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key],next=cursor+d;if(next>=0&&next<n*n&&E.adjacent(cursor,next,n))cursor=next;render();const f=state.puzzle.fishermen.find(f=>f.cell===cursor),owner=state.paths.findIndex(a=>a.includes(cursor)),description=f?`渔夫，${f.length??'不限'}格`:state.puzzle.fish.includes(cursor)?'鱼':owner>=0?'已有钓线':'空格';$('boardNote').textContent=`第 ${Math.floor(cursor/n)+1} 行，第 ${cursor%n+1} 列：${description}。回车选格。`;}
+  if(!state.puzzle||rankedLocked())return;const n=state.puzzle.size;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keyboardMode=true;if(cursor===null)cursor=state.paths[state.selected].at(-1);const d={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key],next=cursor+d;if(next>=0&&next<n*n&&E.adjacent(cursor,next,n))cursor=next;render();const f=state.puzzle.fishermen.find(f=>f.cell===cursor),owner=state.paths.findIndex(a=>a.includes(cursor)),description=f?`渔夫，${f.length??'不限'}格`:state.puzzle.fish.includes(cursor)?'鱼':owner>=0?'已有钓线':'空格';$('boardNote').textContent=`第 ${Math.floor(cursor/n)+1} 行，第 ${cursor%n+1} 列：${description}。回车选格。`;}
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(cursor===null)cursor=state.puzzle.fishermen[state.selected].cell;const before=snapshot();visit(cursor);finish(before);}
  });
- $('roster').onclick=e=>{if(!state.puzzle)return;const b=e.target.closest('[data-fisher]');if(!b)return;state.selected=+b.dataset.fisher;cursor=state.paths[state.selected].at(-1);render();save();};
- function undo(){if(!history.length)return;const before=history.pop();state.paths=before.paths;state.selected=before.selected;if(state.won){state.won=false;state.startedAt=Date.now();}render();save();}
+ $('roster').onclick=e=>{if(!state.puzzle||rankedLocked())return;const b=e.target.closest('[data-fisher]');if(!b)return;state.selected=+b.dataset.fisher;cursor=state.paths[state.selected].at(-1);render();save();};
+ function undo(){if(rankedLocked()||!history.length)return;const before=history.pop();state.paths=before.paths;state.selected=before.selected;if(state.won){state.won=false;state.startedAt=Date.now();}render();save();}
  $('undo').onclick=undo;document.addEventListener('keydown',e=>{if(!$('modal').open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();}});
- $('clear').onclick=()=>{if(!state.puzzle)return;const before=snapshot();state.paths[state.selected]=[state.puzzle.fishermen[state.selected].cell];finish(before);};
- $('reset').onclick=()=>{if(!state.puzzle)return;const p=state.puzzle;fresh(p);toast('棋盘已重置。');};
+ $('clear').onclick=()=>{if(!state.puzzle||rankedLocked())return;const before=snapshot();state.paths[state.selected]=[state.puzzle.fishermen[state.selected].cell];finish(before);};
+ $('reset').onclick=()=>{if(!state.puzzle||rankedLocked())return;if(rankedMode){state.paths=state.puzzle.fishermen.map(f=>[f.cell]);history=[];render();saveRanked();return;}const p=state.puzzle;fresh(p);toast('棋盘已重置。');};
  $('check').onclick=()=>{if(!state.puzzle)return;const r=E.validate(state.puzzle,state.paths);if(r.complete)showWin();else if(!r.ok)toast(r.errors[0]);else toast(`当前没有规则冲突。还需连接 ${state.puzzle.fish.length-r.connected} 条鱼，覆盖 ${state.puzzle.size**2-r.covered} 格。`);};
  function modal(title,html,{wide=false}={}){$('modal').classList.toggle('wide',wide);$('modalTitle').textContent=title;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();}
  $('closeModal').onclick=()=>$('modal').close();$('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
- function rules(){modal('钓鱼的规则',`<p>每一位渔夫，都在等待属于自己的一条鱼。</p><ol><li>数字代表渔夫。从每位渔夫出发，沿格子中心上下左右前进，最终连接一条鱼；允许转弯，不允许斜走或分叉。</li><li>数字表示钓线经过的格数，<strong>包含渔夫格和鱼格</strong>。“？”可以表示任意长度。</li><li>每位渔夫恰好连接一条鱼，每条鱼只连接一位渔夫。不能穿过其他渔夫，钓到鱼后不能继续前进。</li><li>线路不能交叉、重复或共用格点；位于相邻格中的不同线路可以并行。</li><li>所有空白格都要被钓线经过一次。全盘覆盖且全部连接正确，即可通关。</li></ol><h3>看一个完整例子</h3><p>下面是 7 × 7 例题，以及它唯一的完整解答。相同颜色属于同一条钓线。</p><div class="tutorial-grid"><figure><figcaption>例题 · 先观察渔夫和鱼</figcaption><div class="answer-board" role="img" aria-label="7乘7教学例题，9位渔夫和9条鱼">${boardSvg(E.example,E.example.fishermen.map(f=>[f.cell]),{answer:true})}</div></figure><figure><figcaption>解答 · 9 条钓线铺满 49 格</figcaption><div class="answer-board" role="img" aria-label="教学例题的唯一完整解答">${boardSvg(E.example,E.example.solution,{answer:true})}</div></figure></div><div class="tutorial-explanation"><p><strong>如何数格：</strong>数字 2 直接连到上方的鱼：渔夫格 + 鱼格，恰好是 2 格。</p><p><strong>如何转弯：</strong>最上方的数字 6 向左两格、向下一格、向左一格，再向上一格到鱼；加上自身格，一共 6 格。</p><p><strong>如何完成：</strong>每位渔夫连接一条鱼，全部 49 格各经过一次，没有重叠和遗漏。</p></div><p><strong>操作：</strong>从渔夫开始拖动，或选中渔夫后逐格点击。点击已有线路中的格子可截短；从渔夫重新拖动可重画此线。一次拖动可整体撤销。键盘可用方向键移动光标、回车选格、Ctrl / ⌘ + Z 撤销。</p><p>左上角设置中可选择入门、标准、挑战；保存设置后点击“随机新题”生成。所有随机题均经唯一解校验；挑战题可能出现两位“？”渔夫。右上角灯泡用于查看当前随机题答案，确认后才会标记本局已使用答案；阅读这里的教学例题不影响当前游戏。</p>`,{wide:true});}
+ function rules(){modal('钓鱼的规则',`<p>每一位渔夫，都在等待属于自己的一条鱼。</p><ol><li>数字代表渔夫。从每位渔夫出发，沿格子中心上下左右前进，最终连接一条鱼；允许转弯，不允许斜走或分叉。</li><li>数字表示钓线经过的格数，<strong>包含渔夫格和鱼格</strong>。“？”可以表示任意长度。</li><li>每位渔夫恰好连接一条鱼，每条鱼只连接一位渔夫。不能穿过其他渔夫，钓到鱼后不能继续前进。</li><li>线路不能交叉、重复或共用格点；位于相邻格中的不同线路可以并行。</li><li>所有空白格都要被钓线经过一次。全盘覆盖且全部连接正确，即可通关。</li></ol><h3>看一个完整例子</h3><p>下面是 7 × 7 例题，以及它唯一的完整解答。相同颜色属于同一条钓线。</p><div class="tutorial-grid"><figure><figcaption>例题 · 先观察渔夫和鱼</figcaption><div class="answer-board" role="img" aria-label="7乘7教学例题，9位渔夫和9条鱼">${boardSvg(E.example,E.example.fishermen.map(f=>[f.cell]),{answer:true})}</div></figure><figure><figcaption>解答 · 9 条钓线铺满 49 格</figcaption><div class="answer-board" role="img" aria-label="教学例题的唯一完整解答">${boardSvg(E.example,E.example.solution,{answer:true})}</div></figure></div><div class="tutorial-explanation"><p><strong>如何数格：</strong>数字 2 直接连到上方的鱼：渔夫格 + 鱼格，恰好是 2 格。</p><p><strong>如何转弯：</strong>最上方的数字 6 向左两格、向下一格、向左一格，再向上一格到鱼；加上自身格，一共 6 格。</p><p><strong>如何完成：</strong>每位渔夫连接一条鱼，全部 49 格各经过一次，没有重叠和遗漏。</p></div><p><strong>操作：</strong>从渔夫开始拖动，或选中渔夫后逐格点击。点击已有线路中的格子可截短；从渔夫重新拖动可重画此线。一次拖动可整体撤销。键盘可用方向键移动光标、回车选格、Ctrl / ⌘ + Z 撤销。</p><p>左上角设置中可选择入门、标准、进阶；保存设置后点击“随机新题”生成。所有随机题均经唯一解校验；进阶练习题可能出现两位“？”渔夫。右上角灯泡用于查看当前随机题答案，确认后才会标记本局已使用答案；阅读这里的教学例题不影响当前游戏。</p>`,{wide:true});}
  $('rules').onclick=rules;
- function settings(){
-  modal('题目设置',`<div class="setting-row"><div><label for="settingsLevel">下一题难度</label><div class="setting-description">更改难度不会清空当前题目。</div></div><select id="settingsLevel"><option value="easy">入门 · 5 × 5</option><option value="normal">标准 · 7 × 7</option><option value="hard">挑战 · 9 × 9</option></select></div><p id="settingsPreview"></p><p>每道随机题均保证唯一解。保存设置后，点击“随机新题”或“指定编号”开始。</p><div class="dialog-actions"><button class="secondary" id="cancelSettings">取消</button><button class="primary" id="saveSettings">保存设置</button></div>`);
+ function settings(){if(rankedMode){toast('挑战模式固定为 8×8，请先退出挑战再设置练习题。');return;}
+  modal('题目设置',`<div class="setting-row"><div><label for="settingsLevel">下一题难度</label><div class="setting-description">更改难度不会清空当前题目。</div></div><select id="settingsLevel"><option value="easy">入门 · 5 × 5</option><option value="normal">标准 · 7 × 7</option><option value="hard">进阶 · 9 × 9</option></select></div><p id="settingsPreview"></p><p>每道随机题均保证唯一解。保存设置后，点击“随机新题”或“指定编号”开始。</p><div class="dialog-actions"><button class="secondary" id="cancelSettings">取消</button><button class="primary" id="saveSettings">保存设置</button></div>`);
   $('settingsLevel').value=level;const preview=()=>{$('settingsPreview').textContent=notes[$('settingsLevel').value]||'';};preview();$('settingsLevel').onchange=preview;
   $('cancelSettings').onclick=()=>$('modal').close();$('saveSettings').onclick=()=>{const next=$('settingsLevel').value;if(!labels[next])return;level=next;render();save();$('modal').close();toast('已保存下一题难度：'+labels[level]+'。点击“随机新题”开始。');};
  }
  $('settings').onclick=settings;
- function showWin(){modal(state.revealed?'练习完成':'全部钓到了！',`<div class="win-copy"><div class="success-icon">✓</div><p>每条钓线都恰到好处，整片湖泊已经连通。</p><p><strong>${state.puzzle.fish.length} 条鱼 · ${state.puzzle.size**2} 格 · ${clock()}</strong></p>${state.revealed?'<p>本局曾查看答案，已记为练习完成。</p>':''}</div><div class="dialog-actions"><button class="secondary" id="stay">留在湖边</button><button class="primary" id="winNew">再来一题</button></div>`);$('stay').onclick=()=>$('modal').close();$('winNew').onclick=()=>{$('modal').close();newGame();};}
- $('answer').onclick=()=>{if(!state.puzzle)return;modal('查看答案？','<p>完整答案会展示所有钓线。本局将标记为“已查看答案”，你仍可返回棋盘继续练习。</p><div class="dialog-actions"><button class="secondary" id="cancelAnswer">继续思考</button><button class="primary" id="confirmAnswer">查看答案</button></div>');$('cancelAnswer').onclick=()=>$('modal').close();$('confirmAnswer').onclick=()=>{state.revealed=true;render();save();modal('本题答案',`<p>相同颜色属于同一条钓线，线长包含两端。</p><div class="answer-board">${boardSvg(state.puzzle,state.puzzle.solution,{answer:true})}</div><p>关闭后可继续完成自己的棋盘。</p>`);};};
+ function showWin(){if(rankedMode){submitRanked();return;}modal(state.revealed?'练习完成':'全部钓到了！',`<div class="win-copy"><div class="success-icon">✓</div><p>每条钓线都恰到好处，整片湖泊已经连通。</p><p><strong>${state.puzzle.fish.length} 条鱼 · ${state.puzzle.size**2} 格 · ${clock()}</strong></p>${state.revealed?'<p>本局曾查看答案，已记为练习完成。</p>':''}</div><div class="dialog-actions"><button class="secondary" id="stay">留在湖边</button><button class="primary" id="winNew">再来一题</button></div>`);$('stay').onclick=()=>$('modal').close();$('winNew').onclick=()=>{$('modal').close();newGame();};}
+ $('answer').onclick=()=>{if(!state.puzzle)return;if(rankedMode){if(rankedRun.status==='active')confirmAbandon(data=>{const svg=boardSvg(data.puzzle,data.solution,{answer:true});backToPractice();modal('本次挑战已放弃','<p>此轮成绩不会计入排行榜。</p><div class="answer-board">'+svg+'</div>');},true);else toast('挑战已完成，可退出挑战后通过编号复盘。');return;}modal('查看答案？','<p>完整答案会展示所有钓线。本局将标记为“已查看答案”，你仍可返回棋盘继续练习。</p><div class="dialog-actions"><button class="secondary" id="cancelAnswer">继续思考</button><button class="primary" id="confirmAnswer">查看答案</button></div>');$('cancelAnswer').onclick=()=>$('modal').close();$('confirmAnswer').onclick=()=>{state.revealed=true;render();save();modal('本题答案',`<p>相同颜色属于同一条钓线，线长包含两端。</p><div class="answer-board">${boardSvg(state.puzzle,state.puzzle.solution,{answer:true})}</div><p>关闭后可继续完成自己的棋盘。</p>`);};};
  function cancelGeneration(){if(worker)worker.terminate();worker=null;clearTimeout(workerTimer);$('generation').classList.remove('busy');$('newGame').textContent='随机新题';}
  function solveFishingChallenge(task, onReady) {
   cancelGeneration();
@@ -505,24 +509,137 @@ function parseFishingChallenge(query) {
    toast('当前浏览器无法生成新题，原题与进度已保留。');
   }
  }
- function startNumberedFishing(id) {
+ async function startNumberedFishing(id) {
+  if(rankedMode){toast('挑战模式只能随机出题，通关后才显示编号。');return;}
+  if(/^R[A-F0-9]{5}$/.test(id)){
+   try{const data=await api('resolve',{code:id});fresh(data.puzzle);return;}catch(error){if(error.message!=='NOT_FOUND'){toast(errorText(error));return;}}
+  }
   solveFishingChallenge({id, level}, next => {
    if (challengeQuery) switchChallenge(fishingParams(next));
    fresh(next);
-   toast('新题已就绪，只有一个解。');
+   toast('新题已就绪。');
   });
  }
- function newGame() { startNumberedFishing(randomPuzzleSeed()); }
+ function newGame() { if(rankedMode){if(rankedRun.status==='active'){confirmAbandon(()=>{backToPractice();enterRanked();});}else{backToPractice();enterRanked();}return;}startNumberedFishing(randomPuzzleSeed()); }
  $('newGame').onclick = newGame;
- $('specify').onclick = () => numberDialog(state.puzzle?.id, startNumberedFishing);
+ $('specify').onclick = () => {if(!rankedMode)numberDialog(state.puzzle?.id,startNumberedFishing);};
  $('closeSeed').onclick = () => $('seedDialog').close();
  $('share').onclick = () => {
+  if(rankedMode){toast('挑战过程中不能分享编号或题目。');return;}
+  if(state.puzzle?.level==='ranked')return copyPuzzleLink(new URLSearchParams({v:'1',level:'normal',id:state.puzzle.id}));
   if (state.puzzle) return copyPuzzleLink(fishingParams(state.puzzle));
  };
+// This fragment runs inside the game's closure; only public credentials are read.
+let rankedMode=false,rankedRun=null,rankedBusy=false,practiceSnapshot=null,practiceQuery='',onlineSession=null;
+const cfg=window.FISHING_ONLINE;
+const online=cfg&&window.supabase?window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const RANK_SAVE='fishing.ranked.v1';
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const errorText=e=>({LOGIN_REQUIRED:'请先登录并确认邮箱。',PROFILE_REQUIRED:'请先在账号中保存排行榜昵称。',BANNED:'此账号暂不能参与挑战，请联系管理员。',NOT_ACTIVE:'本次挑战已结束或超过 24 小时。',INVALID_SOLUTION:'线路未通过服务器核验，请检查。',SERVICE_ERROR:'在线服务暂不可用，请稍后重试。',NOT_FOUND:'未找到已完成的挑战编号。',DATABASE:'在线服务暂不可用。'}[e?.message]||e?.message||'请求失败，请检查网络后重试。');
+async function api(action,data={}){
+ if(!online)throw Error('在线服务尚未配置，练习模式仍可使用。');
+ const {data:{session}}=await online.auth.getSession();
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch(cfg.url+'/functions/v1/'+cfg.functionName,{method:'POST',headers:{'Content-Type':'application/json',apikey:cfg.key,...(session?{Authorization:'Bearer '+session.access_token}:{})},body:JSON.stringify({action,...data}),signal:controller.signal});
+  const result=await response.json();if(!response.ok||result.error)throw Error(result.error||'在线服务暂不可用。');return result;
+ }finally{clearTimeout(timeout);}
+}
+function rankedLocked(){return rankedMode&&(rankedBusy||state.won||rankedRun?.status!=='active');}
+function renderOnline(){
+ $('modeLabel').textContent=rankedMode?'挑战模式 · 8×8':'练习模式';$('exitRanked').hidden=!rankedMode;
+ $('enterRanked').textContent=rankedMode?'挑战模式中':'挑战模式';$('account').title=onlineSession?'账号管理':'注册 / 登录';
+ $('account').setAttribute('aria-label',onlineSession?'账号管理':'注册 / 登录');
+}
+function renderRankedControls(){
+ if(!rankedMode)return;
+ $('specify').disabled=true;$('settings').disabled=true;$('share').disabled=true;
+ if(rankedLocked())for(const id of ['undo','clear','reset','check'])$(id).disabled=true;
+ $('newGame').disabled=rankedBusy;
+}
+function saveRanked(){
+ if(!rankedRun)return;
+ try{localStorage.setItem(RANK_SAVE,JSON.stringify({run:rankedRun,owner:onlineSession?.user.id,paths:state.paths,selected:state.selected}));$('saveStatus').textContent='挑战计时以服务器为准 · 退出页面仍计时';}catch{$('saveStatus').textContent='挑战计时以服务器为准 · 本机进度未能保存';}
+}
+function accountDialog(){
+ if(!online){toast('在线服务尚未配置，练习模式仍可使用。');return;}
+ if(onlineSession){
+  modal('账号管理',`<p>已登录。排行榜只公开昵称与通关成绩，不公开邮箱。</p><form id="profileForm"><label for="profileName">排行榜昵称（2–24 字）</label><input id="profileName" maxlength="24" minlength="2" autocomplete="nickname" required><p id="authMessage" role="status"></p><div class="dialog-actions"><button type="button" class="secondary" id="logout">退出登录</button><button class="primary">保存昵称</button></div></form>`);
+  $('profileName').value=onlineSession.user.user_metadata?.fishing_name||'';
+  $('profileForm').onsubmit=async e=>{e.preventDefault();try{const name=$('profileName').value.trim();await api('profile',{name});await online.auth.updateUser({data:{fishing_name:name}});$('authMessage').textContent='昵称已保存，可以开始挑战。';}catch(error){$('authMessage').textContent=errorText(error);}};
+  $('logout').onclick=async()=>{if(rankedMode){toast('请先退出挑战模式，再退出登录。');return;}const {error}=await online.auth.signOut();if(error){toast(error.message);return;}onlineSession=null;$('modal').close();render();};return;
+ }
+ modal('注册 / 登录',`<div class="auth-tabs"><button class="secondary" id="authLogin">登录</button><button class="secondary" id="authRegister">注册</button></div><form id="authForm"><label for="authEmail">邮箱</label><input id="authEmail" type="email" autocomplete="email" required><label for="authPassword">密码（至少 8 位）</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" required><div id="nicknameField" hidden><label for="authName">排行榜昵称（2–24 字）</label><input id="authName" minlength="2" maxlength="24" autocomplete="nickname"></div><p id="authMessage" role="status"></p><p class="small">请使用自己的邮箱注册。若提示确认邮件，请确认后登录；排行榜公开昵称与成绩。</p><div class="dialog-actions"><button class="secondary" type="button" id="forgotPassword">忘记密码</button><button class="primary" id="authSubmit">登录</button></div></form>`);
+ let register=false;
+ $('authLogin').onclick=()=>{register=false;$('nicknameField').hidden=true;$('authName').required=false;$('authSubmit').textContent='登录';$('authPassword').autocomplete='current-password';};
+ $('authRegister').onclick=()=>{register=true;$('nicknameField').hidden=false;$('authName').required=true;$('authSubmit').textContent='注册';$('authPassword').autocomplete='new-password';};
+ $('forgotPassword').onclick=async()=>{try{const email=$('authEmail').value.trim();if(!$('authEmail').checkValidity()){ $('authEmail').reportValidity();return;}const {error}=await online.auth.resetPasswordForEmail(email,{redirectTo:PUBLIC_GAME_URL});if(error)throw error;$('authMessage').textContent='若邮箱可用，重置邮件会发送到该邮箱，请检查收件箱。';}catch(error){$('authMessage').textContent=errorText(error);}};
+ $('authForm').onsubmit=async e=>{e.preventDefault();$('authSubmit').disabled=true;try{
+  const email=$('authEmail').value.trim(),password=$('authPassword').value,name=$('authName').value.trim();
+  if(register&&!/^[\p{L}\p{N}_ .-]{2,24}$/u.test(name))throw Error('昵称请使用 2–24 个汉字、字母、数字、空格或 _ . -。');
+  const result=register?await online.auth.signUp({email,password,options:{emailRedirectTo:PUBLIC_GAME_URL,data:{fishing_name:name}}}):await online.auth.signInWithPassword({email,password});
+  if(result.error)throw result.error;
+  if(register&&!result.data.session){$('authMessage').textContent='请查收确认邮件，确认邮箱后再登录。';return;}
+  onlineSession=result.data.session;
+  const publicName=onlineSession?.user.user_metadata?.fishing_name;if(publicName)await api('profile',{name:publicName});
+  $('modal').close();render();toast('已登录。');await resumeRanked();
+ }catch(error){$('authMessage').textContent=errorText(error);}finally{$('authSubmit').disabled=false;}};
+}
+function passwordRecovery(){
+ modal('设置新密码','<form id="recoveryForm"><label for="newPassword">新密码（至少 8 位）</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required><p id="recoveryMessage" role="status"></p><button class="primary">保存新密码</button></form>');
+ $('recoveryForm').onsubmit=async e=>{e.preventDefault();const {error}=await online.auth.updateUser({password:$('newPassword').value});$('recoveryMessage').textContent=error?error.message:'密码已更新。';};
+}
+function formatTime(ms){const s=Math.floor(ms/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`;}
+async function leaderboard(){
+ modal('8×8 挑战排行榜',`<button class="primary" id="boardChallenge">${rankedMode?'返回当前挑战':'挑战模式 · 随机 8×8'}</button><p class="small">每人展示个人最快成绩；用时相同时，先达成者在前。</p><div class="leader-scroll"><table class="leader-table"><thead><tr><th>名次</th><th>玩家</th><th>最佳用时</th><th>达成时间</th></tr></thead><tbody id="leaderRows"><tr><td colspan="4">正在加载…</td></tr></tbody></table></div>`,{wide:true});
+ $('boardChallenge').onclick=()=>{$('modal').close();if(!rankedMode)enterRanked();};
+ try{const {rows}=await api('leaderboard');if($('modalTitle').textContent!=='8×8 挑战排行榜')return;$('leaderRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${Number(r.rank)}</td><td>${escapeHTML(r.player)}</td><td>${formatTime(Number(r.elapsed_ms))}</td><td>${escapeHTML(new Date(r.finished_at).toLocaleString('zh-CN',{hour12:false}))}</td></tr>`).join(''):'<tr><td colspan="4">还没有挑战成绩，来成为第一位通关者。</td></tr>';}catch(error){if($('modalTitle').textContent==='8×8 挑战排行榜')$('leaderRows').textContent=errorText(error);}
+}
+function rememberPractice(){if(rankedMode)return;save();practiceSnapshot=clone({...state,elapsed:elapsed(),startedAt:null});practiceQuery=challengeQuery;}
+function installRun(data,saved){
+ rememberPractice();rankedMode=true;rankedRun={run_id:data.run_id,status:'active',started_at:data.started_at,elapsedBase:Date.parse(data.server_now)-Date.parse(data.started_at),localStart:Date.now()};
+ const p=clone(data.puzzle);delete p.id;delete p.solution;fresh(p);
+ if(saved?.run?.run_id===data.run_id&&E.validate(p,saved.paths).ok){state.paths=saved.paths;state.selected=Number.isInteger(saved.selected)&&saved.selected>=0&&saved.selected<p.fishermen.length?saved.selected:0;}
+ render();saveRanked();if(E.validate(p,state.paths).complete){state.won=true;submitRanked();}
+}
+async function enterRanked(){
+ if(!onlineSession){accountDialog();return;}if(rankedMode){toast('当前已在挑战模式，点击“随机新题”或“退出挑战”。');return;}
+ rankedBusy=true;$('enterRanked').disabled=true;
+ try{const data=await api('start');let saved;try{saved=JSON.parse(localStorage.getItem(RANK_SAVE));}catch{}installRun(data,saved?.owner===onlineSession.user.id?saved:null);toast('8×8 挑战开始。服务器持续计时，完成后显示编号。');}catch(error){toast(errorText(error));if(error.message==='PROFILE_REQUIRED')accountDialog();}finally{rankedBusy=false;$('enterRanked').disabled=false;render();}
+}
+async function resumeRanked(){
+ if(!onlineSession||rankedMode)return;
+ let saved;try{saved=JSON.parse(localStorage.getItem(RANK_SAVE));}catch{return;}
+ if(!saved||saved.owner!==onlineSession.user.id||saved.run?.status!=='active')return;
+ try{const data=await api('status',{run_id:saved.run.run_id});if(data.status==='active')installRun(data,saved);else localStorage.removeItem(RANK_SAVE);}catch(error){toast('挑战记录待恢复：'+errorText(error));}
+}
+function backToPractice(){
+ rankedMode=false;rankedRun=null;rankedBusy=false;try{localStorage.removeItem(RANK_SAVE);}catch{}
+ if(practiceSnapshot){state=practiceSnapshot;practiceSnapshot=null;challengeQuery=practiceQuery;history=[];gesture=null;cursor=null;keyboardMode=false;render();save();}else restore();
+}
+function confirmAbandon(onDone,forAnswer=false){
+ if(rankedBusy)return;
+ modal('放弃本次挑战？',`<p>${forAnswer?'查看答案将放弃本次挑战。':'退出或换题将放弃本次挑战。'}本次不会计入排行榜，之后不能补交成绩。</p><div class="dialog-actions"><button class="secondary" id="keepRanked">继续挑战</button><button class="primary" id="abandonRanked">确认放弃</button></div>`);
+ $('keepRanked').onclick=()=>$('modal').close();$('abandonRanked').onclick=async()=>{rankedBusy=true;$('abandonRanked').disabled=true;try{const data=await api('abandon',{run_id:rankedRun.run_id});rankedRun.status='abandoned';$('modal').close();onDone(data);}catch(error){toast(errorText(error));}finally{rankedBusy=false;render();}};
+}
+async function submitRanked(){
+ if(!rankedMode||rankedBusy||rankedRun.status!=='active')return;rankedBusy=true;render();
+ try{const result=await api('submit',{run_id:rankedRun.run_id,paths:state.paths});rankedRun.status='completed';state.puzzle.id=result.code;state.elapsed=result.elapsed_ms;state.startedAt=null;state.won=true;saveRanked();
+  modal('挑战完成',`<div class="win-copy"><div class="success-icon">✓</div><p>服务器已核验本次成绩。</p><p><strong>${formatTime(result.elapsed_ms)}</strong></p><p>题目编号：<strong>${escapeHTML(result.code)}</strong></p></div><div class="dialog-actions"><button class="secondary" id="completedRanks">查看排行榜</button><button class="primary" id="completedPractice">返回练习模式</button></div>`);$('completedRanks').onclick=leaderboard;$('completedPractice').onclick=()=>{$('modal').close();backToPractice();};
+ }catch(error){modal('成绩尚未提交',`<p>${escapeHTML(errorText(error))}</p><p>请保持登录后重试；提交成功前计时继续。</p><button class="primary" id="retryRanked">重试提交</button>`);$('retryRanked').onclick=submitRanked;}finally{rankedBusy=false;render();}
+}
+$('account').onclick=accountDialog;$('leaderboard').onclick=leaderboard;$('enterRanked').onclick=enterRanked;
+$('exitRanked').onclick=()=>{if(rankedRun?.status==='completed'){backToPractice();return;}confirmAbandon(()=>backToPractice());};
+if(online){
+ online.auth.onAuthStateChange((event,session)=>{onlineSession=session;if(state)render();if(event==='PASSWORD_RECOVERY')setTimeout(passwordRecovery,0);});
+ online.auth.getSession().then(({data})=>{onlineSession=data.session;render();resumeRanked();}).catch(()=>toast('账号连接暂不可用，练习模式仍可使用。'));
+}
+
  restore();
  offerPuzzleChallenge(parseFishingChallenge, task => {
+  if(task.id&&/^R[A-F0-9]{5}$/.test(task.id)){startNumberedFishing(task.id);clearChallengeLink();return;}
   solveFishingChallenge(task, next => {
-   switchChallenge(task.params);
+   if(rankedMode)return;switchChallenge(task.params);
    if (!restore(next)) {
     level = next.level;
     fresh(next);
