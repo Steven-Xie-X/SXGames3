@@ -390,7 +390,7 @@ function parseFishingChallenge(query) {
   for(const id of ['undo','clear','reset','check','answer','share'])$(id).disabled=!p;
   $('statusTag').classList.toggle('revealed',!!p&&state.revealed);
   if(!p){
-   $('board').innerHTML=boardSvg({size:n,fish:[],fishermen:[]},[],{answer:true})+'<div class="empty-overlay"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 13 47 7M39 9v29a9 9 0 0 1-18 0v-8l6 6M7 51c5-4 10 4 15 0s10 4 15 0 10 4 16 0"/></svg><strong>一片安静的湖泊</strong><span>点击上方“随机新题”或“指定编号”开始</span></div>';
+   $('board').innerHTML=boardSvg({size:n,fish:[],fishermen:[]},[],{answer:true})+'<div class="empty-overlay"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 13 47 7M39 9v29a9 9 0 0 1-18 0v-8l6 6M7 51c5-4 10 4 15 0s10 4 15 0 10 4 16 0"/></svg><strong>一片安静的湖泊</strong><span>'+(rankedMode?'点击上方“随机新题”开始':'点击上方“随机新题”或“指定编号”开始')+'</span></div>';
    $('board').setAttribute('aria-label',n+'乘'+n+'空棋盘，点击随机新题开始');$('puzzleTitle').textContent='等待开局';$('statusTag').textContent='尚未开始';$('fishCount').textContent='—';$('coverage').textContent='—';$('progressFill').style.width='0%';
    $('selection').innerHTML='<div class="empty-selection"><strong>渔夫们还在路上</strong><span>开始新题后，在这里选择一位渔夫。</span></div>';$('roster').innerHTML='';$('boardNote').textContent=rankedMode?'点击“随机新题”开始 8×8 挑战；上传成绩时才需要登录。':'点击“随机新题”或“指定编号”开始。';renderRankedControls();
    return;
