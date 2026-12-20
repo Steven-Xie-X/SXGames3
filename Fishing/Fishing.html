@@ -70,7 +70,7 @@ dialog{border:1px solid #dde9e3;border-radius:22px;box-shadow:0 20px 100px #173f
    <div class="panel-head"><h2>你的钓线</h2><span class="small">一人一鱼 · 全盘覆盖</span></div>
    <div class="selection-well" id="selection"><div class="empty-selection"><strong>渔夫们还在路上</strong><span>开始新题后，在这里选择一位渔夫。</span></div></div>
    <div class="roster" id="roster" aria-label="选择渔夫"></div>
-   <p class="panel-note">可从任意格拖动或逐格点击连线，端点相连自动合并；数字包含渔夫格和鱼格。</p>
+   <p class="panel-note">可从任意格拖动或逐格点击连线，端点相连自动合并，双击线条可清除；数字包含渔夫格和鱼格。</p>
   </aside>
  </main>
  <footer class="footer"><span>一格一步，恰好相逢。</span><span id="saveStatus">进度自动保存在本机 · 离线可玩</span></footer>
@@ -318,7 +318,7 @@ function solveEdges(p,{limit=2,maxSteps=50000,timeout=3000,preferred=null}={}){
  }
  function generateObstacles(config,{random=Math.random,numbered=false,timeout=6000}={}){
   const parsed=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish)),{size:n}=parsed,total=n*n,count=chooseFishCount(parsed,random),rand=m=>Math.floor(random()*m),deadline=numbered?Infinity:Date.now()+timeout;
-  const scarce=total>count*10,referencePool=scatteredReferences.filter(p=>p.size===n&&p.fish.length===count).sort((a,b)=>a.blocked.length-b.blocked.length),reference=referencePool[0],maxBlocks=Math.min(total-count*2,Math.max(1,Math.floor(total*(scarce?(count===1&&n>=8?.32:n<=6?.18:n===8?.2:.25):.12))),reference?reference.blocked.length:total);
+  const scarce=total>count*10,referencePool=scatteredReferences.filter(p=>p.size===n&&p.fish.length===count).sort((a,b)=>a.blocked.length-b.blocked.length),reference=referencePool.length?referencePool[rand(referencePool.length)]:null,maxBlocks=Math.min(total-count*2,Math.max(1,Math.floor(total*(scarce?(count===1&&n>=8?.32:n<=6?.18:n===8?.2:.25):.12))),reference?reference.blocked.length:total);
   const near=Array.from({length:total},(_,c)=>[c-n,c+n,c-1,c+1].filter(q=>q>=0&&q<total&&adjacent(c,q,n)));
   if(maxBlocks<1)return generateConfigured(parsed,{random,numbered,maxAttempts:48});
   const attempts=reference?40:n>=8&&scarce?900:120;
@@ -343,7 +343,7 @@ function solveEdges(p,{limit=2,maxSteps=50000,timeout=3000,preferred=null}={}){
    let paths=reference.solution.map(a=>a.map(cell));const original=paths.map(a=>a.slice());for(const route of paths)if(rand(2))route.reverse();
    let p={size:n,kind:'random',level:'custom',blocked:reference.blocked.map(cell),fishermen:paths.map(a=>({cell:a[0],length:a.length})),fish:paths.map(a=>a.at(-1))};let r=verifyGeneration(p,{timeout:Infinity,maxSteps:4000,preferred:paths});
    if(r.count!==1){paths=original;p={...p,fishermen:paths.map(a=>({cell:a[0],length:a.length})),fish:paths.map(a=>a.at(-1))};r=verifyGeneration(p,{timeout:Infinity,maxSteps:4000,preferred:paths});}
-   if(r.count===1&&scatteredQuality(p)){p.solution=r.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;}
+   if(r.count===1&&scatteredQuality(p)){p.solution=r.solution;const varied=variantReefs(p,{random,rounds:96})||p;if(random()<.35)varied.fishermen[rand(count)].length=null;return varied;}
   }
   throw Error('暂未找到障碍少且分散的合格题目，请重新出题或调整鱼的数量。');
  }
@@ -353,7 +353,39 @@ function solveEdges(p,{limit=2,maxSteps=50000,timeout=3000,preferred=null}={}){
   catch(error){if(!/此参数组合/.test(error.message))throw error;if(!scarce)throw Error('普通盘面暂未生成，请重新出题；本次不会强行加入障碍。');return generateObstacles(parsed,options);}
  }
 
- return {example,adjacent,validate,solve,generate,generateConfigured,generateAdaptive,generateObstacles,parseConfig,sharedFishingBoard,waterTotal,solveEdges,scatteredQuality,chooseFishCount};
+ function compactKey(text){let a=2166136261,b=2246822507;for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,3266489909);}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');}
+ function puzzleKeys(p){
+  const n=p.size,unknown=p.fishermen.filter(f=>f.length===null).length,remaining=waterTotal(p)-p.fishermen.reduce((s,f)=>s+(f.length||0),0),clues=[],shapes=[],terrains=[];
+  for(let turn=0;turn<8;turn++){
+   const cell=c=>{let r=Math.floor(c/n),s=c%n;if(turn>=4)s=n-1-s;for(let k=0;k<turn%4;k++)[r,s]=[s,n-1-r];return r*n+s;},blocked=(p.blocked||[]).map(cell).sort((a,b)=>a-b);
+   clues.push(JSON.stringify([n,blocked,p.fishermen.map((f,i)=>[cell(f.cell),f.length??p.solution?.[i]?.length??(unknown===1?remaining:null)]).sort((a,b)=>a[0]-b[0]),p.fish.map(cell).sort((a,b)=>a-b)]));
+   if(p.solution){const paths=p.solution.map(route=>{const a=route.map(cell),b=[...a].reverse(),x=JSON.stringify(a),y=JSON.stringify(b);return x<y?x:y;}).sort();shapes.push(JSON.stringify([n,blocked,paths]));}
+   if(blocked.length)terrains.push(JSON.stringify([n,blocked]));
+  }
+  return {clue:'C'+compactKey(clues.sort()[0]),shape:shapes.length?'S'+compactKey(shapes.sort()[0]):null,terrain:terrains.length?'T'+compactKey(terrains.sort()[0]):null};
+ }
+ function repeatedPuzzle(p,excluded){if(!excluded?.size)return false;const k=puzzleKeys(p);return excluded.has(k.clue)||k.shape&&excluded.has(k.shape)||p.fish.length<=3&&k.terrain&&excluded.has(k.terrain);}
+ function variantReefs(base,{random=Math.random,excluded=new Set(),rounds=64}={}){
+  const n=base.size,total=n*n,rand=m=>Math.floor(random()*m),limit=Math.min(total-base.fish.length*2,Math.max(base.blocked?.length||0,Math.floor(total*(n<=6?.22:n===8?.2:.25)))),near=c=>[c-n,c+n,c-1,c+1].filter(q=>q>=0&&q<total&&adjacent(c,q,n));
+  const turn=rand(8),cell=c=>{let r=Math.floor(c/n),s=c%n;if(turn>=4)s=n-1-s;for(let k=0;k<turn%4;k++)[r,s]=[s,n-1-r];return r*n+s;};
+  const build=paths=>{const used=new Set(paths.flat());return {size:n,kind:'random',level:'custom',blocked:Array.from({length:total},(_,c)=>c).filter(c=>!used.has(c)),fishermen:paths.map(a=>({cell:a[0],length:a.length})),fish:paths.map(a=>a.at(-1)),solution:paths};};
+  let current=build(base.solution.map(a=>a.map(cell))),best=null;const seen=new Set([puzzleKeys(current).shape]),target=Math.max(1,Math.min(limit,(base.blocked?.length||0)-Math.ceil(n/3)+rand(Math.ceil(n/3)*2+1)));
+  for(let step=0;step<rounds;step++){
+   const paths=current.solution.map(a=>a.slice()),i=rand(paths.length),a=paths[i];let op=rand(10);if(current.blocked.length<target&&op<4)op=0;else if(current.blocked.length>target&&op<4)op=2;
+   if(op<2){if(a.length<=2)continue;a.shift();}
+   else if(op<4){const walls=near(a[0]).filter(c=>current.blocked.includes(c));if(!walls.length)continue;a.unshift(walls[rand(walls.length)]);}
+   else if(op<8){if(rand(2))a.reverse();const choices=near(a[0]).map(c=>a.indexOf(c)).filter(j=>j>1);if(!choices.length)continue;const j=choices[rand(choices.length)];a.splice(0,j,...a.slice(0,j).reverse());}
+   else{if(paths.length<2)continue;const j=(i+1+rand(paths.length-1))%paths.length,b=paths[j];if(rand(2))b.reverse();const joints=[];for(let u=0;u+1<a.length;u++)for(let v=0;v+1<b.length;v++)if(adjacent(a[u],b[v+1],n)&&adjacent(b[v],a[u+1],n))joints.push([u,v]);if(!joints.length)continue;const [u,v]=joints[rand(joints.length)];paths[i]=a.slice(0,u+1).concat(b.slice(v+1));paths[j]=b.slice(0,v+1).concat(a.slice(u+1));}
+   const next=build(paths);if(next.blocked.length>limit||next.blocked.length&&!scatteredQuality(next))continue;const key=puzzleKeys(next).shape;if(seen.has(key))continue;
+   try{const r=verifyGeneration(next,{timeout:Infinity,maxSteps:3000,preferred:paths});if(r.count!==1)continue;next.solution=r.solution;current=next;seen.add(key);
+    if(!repeatedPuzzle(next,excluded)){best=next;if(step>12&&Math.abs(next.blocked.length-target)<=1&&random()<.22)break;}
+   }catch(error){if(error.message!=='budget')throw error;}
+  }
+  if(!best&&!repeatedPuzzle(current,excluded)&&seen.size>1)best=current;
+  return best;
+ }
+
+ return {example,adjacent,validate,solve,generate,generateConfigured,generateAdaptive,generateObstacles,parseConfig,sharedFishingBoard,waterTotal,solveEdges,scatteredQuality,chooseFishCount,puzzleKeys,repeatedPuzzle,variantReefs};
 }
 </script>
 <script>
@@ -362,6 +394,30 @@ function solveEdges(p,{limit=2,maxSteps=50000,timeout=3000,preferred=null}={}){
  const E=fishingEngine(),$=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
  if(window.location?.protocol==='file:')$('homeLink').href='../首页/index.html';
  const palette=['#247d76','#bb783b','#6577ba','#c46e79','#658f4c','#368ca4','#9972a8','#9a8b35','#4f7296','#a76b58','#56847b','#8c7194','#b77852','#6d8651','#477d9c','#ae6a88'];
+ const RECENT_KEY='fishing.recentBoards.v1';let recentBoards=[];const fishLookCache=new WeakMap();
+ try{const saved=JSON.parse(localStorage.getItem(RECENT_KEY));if(Array.isArray(saved))recentBoards=saved.filter(r=>r&&/^[C][0-9a-f]{16}$/.test(r.clue)&&['practice','challenge'].includes(r.mode)).slice(-800);}catch{}
+ function rememberBoard(p){
+  const keys=E.puzzleKeys(p),mode=rankedMode?'challenge':'practice',entry={...keys,mode,size:p.size,fish:p.fish.length,id:p.id||null};
+  recentBoards=recentBoards.filter(r=>!(r.mode===mode&&r.clue===entry.clue));recentBoards.push(entry);
+  const practice=recentBoards.filter(r=>r.mode==='practice').slice(-512),challenge=[6,8,10].flatMap(n=>recentBoards.filter(r=>r.mode==='challenge'&&r.size===n).slice(-80));recentBoards=[...practice,...challenge];
+  try{localStorage.setItem(RECENT_KEY,JSON.stringify(recentBoards));}catch{}
+ }
+ function seenPracticeBoard(p){const k=E.puzzleKeys(p);return recentBoards.some(r=>r.mode==='practice'&&(r.clue===k.clue||k.shape&&r.shape===k.shape||p.fish.length<=3&&k.terrain&&r.terrain===k.terrain));}
+ function challengeExclusions(n){return recentBoards.filter(r=>r.mode==='challenge'&&r.size===n).map(r=>r.clue).slice(-80);}
+ function fishLooks(p){
+  if(fishLookCache.has(p))return fishLookCache.get(p);
+  const key=E.puzzleKeys(p).clue;let seed=2166136261;for(const c of key)seed=Math.imul(seed^c.charCodeAt(0),16777619);
+  const looks=p.fish.map((cell,i)=>{let value=(Math.imul(seed^(cell+1),2246822507)+Math.imul(i+1,3266489909))>>>0;value^=value>>>15;return {kind:(value>>>0)%4,hue:(value>>>4)%6,angle:[0,90,180,270][(value>>>9)%4]};});fishLookCache.set(p,looks);return looks;
+ }
+ function styledFishIcon(cx,cy,connection,connected,look){
+  const colors=['#619fbe','#5aab97','#d0ab59','#ca8879','#9989c3','#8caa6d'],body=colors[look.hue%colors.length],shade=['#3e789c','#36866f','#aa823d','#a86155','#7665a0','#638349'][look.hue%6];
+  const bodies=[`<path d="M8 0 23-11v22Z" fill="${shade}"/><ellipse cx="-2" cy="0" rx="17" ry="12" fill="${body}"/><path d="M-8-9C-1-17 7-15 8-8M-5 9 3 16 8 8" fill="${shade}" opacity=".72"/>`,
+   `<path d="M10 0 25-9v18Z" fill="${shade}"/><path d="M-22 0Q-3-21 15 0Q-3 18-22 0Z" fill="${body}"/><path d="m-7-7 8-9 5 12M-4 7 4 13 10 6" fill="${shade}"/>`,
+   `<path d="M8 0 24-10v20Z" fill="${shade}"/><ellipse cx="-2" cy="0" rx="14" ry="16" fill="${body}"/><path d="M-8-11Q-2 0-8 11M0-14Q6 0 0 14M6-12Q12 0 6 12" fill="none" stroke="${shade}" stroke-width="3" opacity=".72"/>`,
+   `<path d="M10 0 23-9v18Z" fill="${shade}"/><path d="m-13-10-2-7 8 3 7-5 6 6 9-1-1 9 5 6-7 5-1 9-8-2-7 5-5-7-9-1 2-8-5-6Z" fill="${shade}"/><ellipse cx="-2" cy="0" rx="15" ry="13" fill="${body}"/><g fill="${shade}" opacity=".65"><circle cx="0" cy="-7" r="2"/><circle cx="7" cy="-2" r="2"/><circle cx="3" cy="7" r="2"/><circle cx="-6" cy="6" r="1.5"/></g>`];
+  return `<g data-fish-kind="${look.kind}" data-fish-hue="${look.hue}" data-fish-angle="${look.angle}" transform="translate(${cx} ${cy})" aria-hidden="true">${connected?`<circle r="25" fill="none" stroke="${connection}" stroke-width="2.5" opacity=".7"/>`:''}<g transform="rotate(${look.angle})">${bodies[look.kind]}<path d="M-9-8Q-15 0-9 8" stroke="#fff" stroke-opacity=".45" stroke-width="1.5" fill="none"/><circle cx="-11" cy="-2" r="2.6" fill="#fff"/><circle cx="-11.5" cy="-2" r="1.25" fill="#19484b"/></g>${connected?`<circle cx="17" cy="18" r="8" fill="${connection}"/><path d="m13 18 3 3 5-6" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>`:''}</g>`;
+ }
+
  const PUBLIC_GAME_URL = 'https://steven-xie-x.github.io/SXGames3/Fishing/Fishing.html';
  const SAVE_KEY = 'fishing.v1';
 function normalizePuzzleSeed(value) {
@@ -505,8 +561,8 @@ function parseFishingChallenge(query) {
  function clock(){const seconds=Math.floor(elapsed()/1000);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
  function startClock(){if(!state.startedAt&&!state.won)state.startedAt=Date.now();}
  function save(){if(rankedMode){saveRanked();return;}try{localStorage.setItem(puzzleSaveKey(),JSON.stringify({...state,elapsed:elapsed(),startedAt:null,level,practiceConfig}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='离线可玩 · 本次进度未能保存';}}
- function fresh(p){state={puzzle:clone(p),edges:[],activeCell:null,paths:p.fishermen.map(f=>[f.cell]),selected:0,elapsed:0,startedAt:Date.now(),revealed:false,won:false};history=[];gesture=null;cursor=null;keyboardMode=false;if($('modal').open)$('modal').close();render();save();}
- function emptyGame(){state={puzzle:null,edges:[],activeCell:null,paths:[],selected:null,elapsed:0,startedAt:null,revealed:false,won:false};history=[];gesture=null;cursor=null;keyboardMode=false;render();save();}
+ function fresh(p){rememberBoard(p);state={puzzle:clone(p),edges:[],activeCell:null,paths:p.fishermen.map(f=>[f.cell]),selected:0,elapsed:0,startedAt:Date.now(),revealed:false,won:false};history=[];gesture=null;cursor=null;keyboardMode=false;lastTap=null;pendingDouble=null;handledDouble=null;if($('modal').open)$('modal').close();render();save();}
+ function emptyGame(){state={puzzle:null,edges:[],activeCell:null,paths:[],selected:null,elapsed:0,startedAt:null,revealed:false,won:false};history=[];gesture=null;cursor=null;keyboardMode=false;lastTap=null;pendingDouble=null;handledDouble=null;render();save();}
  function restore(expected){
   try {
    const s=JSON.parse(localStorage.getItem(puzzleSaveKey()));if(!expected&&s&&labels[s.level])level=s.level;if(!s||!s.puzzle)throw Error();const p=s.puzzle;
@@ -518,7 +574,6 @@ function parseFishingChallenge(query) {
    level=labels[s.level]?s.level:p.level;render();save();return true;
   }catch{if(!expected)emptyGame();return false;}
  }
- function fishIcon(cx,cy,c,connected){return `<g transform="translate(${cx} ${cy})" aria-hidden="true"><path d="M8 0 21-11v22Z" fill="${c}" opacity=".68"/><ellipse cx="-2" cy="0" rx="17" ry="12" fill="${connected?c:'#85bcb9'}"/><path d="M-8-9C-1-15 6-14 8-8M-5 9 3 14 8 8" fill="${c}" opacity=".65"/><path d="M-9-8Q-15 0-9 8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/><circle cx="-11" cy="-2" r="2.1" fill="#fff"/><circle cx="-11.4" cy="-2" r="1.1" fill="#19484b"/>${connected?'<path d="m-4 1 3 3 6-6" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>':''}</g>`;}
  function reefIcon(cx,cy,cell){
   const kind=['reef','coral','seagrass'][cell%3];
   const art=kind==='reef'?'<ellipse cx="0" cy="17" rx="23" ry="6" fill="#aec5bd"/><path d="m-23 12 6-19 12-9 16 6 12 20-7 8h-29Z" fill="#748d87"/><path d="m-17-7 12-9 16 6-12 5Z" fill="#a8bbb0"/><path d="m-23 12 17 2 5-19-16-2M-6 14l22-1" stroke="#5b7770" stroke-width="2" fill="none"/><circle cx="17" cy="-16" r="3" fill="#b0c8bf"/>':kind==='coral'?'<ellipse cx="0" cy="19" rx="22" ry="5" fill="#bacdc4"/><path d="M-5 18V-9M-5 6l-13-10v-9M-5-1 7-11v-9M-5 13l17-8V-4M12 4l10-7v-9" stroke="#bd816e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="m-13 19 10-7 13 7" fill="#8a9c8a"/><circle cx="20" cy="-21" r="2" fill="#c4dbd0"/>':'<ellipse cx="0" cy="19" rx="23" ry="5" fill="#bdcfc0"/><path d="M-10 18C-24 2-3-6-15-23M0 19C15 4-12-3 0-24M9 19C25 2 6-7 19-20" stroke="#689889" stroke-width="6" stroke-linecap="round" fill="none"/><path d="m-19 19 7-8 12 8 9-6 12 7" fill="#9aa990"/>';
@@ -534,7 +589,7 @@ function parseFishingChallenge(query) {
   paths.forEach((path,i)=>{if(path.length>1)svg+=`<polyline points="${path.map(c=>cent(c).join(',')).join(' ')}" fill="none" stroke="${color(i)}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="${answer||state.selected===i?1:.8}"/>`;});
   if(!answer)for(const route of components().filter(a=>!p.fishermen.some(f=>a.includes(f.cell))))svg+=`<polyline points="${route.map(c=>cent(c).join(',')).join(' ')}" fill="none" stroke="#789d9a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
   if(!answer&&state.activeCell!==null&&state.activeCell!==undefined){const [x,y]=cent(state.activeCell);svg+=`<circle cx="${x}" cy="${y}" r="11" stroke="#285c5c" stroke-width="2" fill="none"/>`;}
-  for(const c of p.fish){const [x,y]=cent(c),owner=owners.get(c);svg+=fishIcon(x,y,owner===undefined?'#4c9394':color(owner),owner!==undefined);}
+  const looks=fishLooks(p);p.fish.forEach((c,i)=>{const [x,y]=cent(c),owner=owners.get(c);svg+=styledFishIcon(x,y,owner===undefined?'#4c9394':color(owner),owner!==undefined,looks[i]);});
   p.fishermen.forEach((f,i)=>{const [x,y]=cent(f.cell);svg+=`<circle cx="${x}" cy="${y}" r="21" fill="${!answer&&state.selected===i?color(i):'#fff5df'}" stroke="${!answer&&state.selected===i?color(i):'#e4cda3'}" stroke-width="1.3"/><text x="${x}" y="${y+8}" text-anchor="middle" fill="${!answer&&state.selected===i?'white':'#765c31'}" font-family="system-ui,sans-serif" font-size="25" font-weight="550">${f.length===null?'?':f.length}</text>`;});
   if(!answer&&state.selected!==null){const path=paths[state.selected],last=path[path.length-1];if(!p.fish.includes(last)){const [x,y]=cent(last);svg+=`<circle cx="${x}" cy="${y}" r="${path.length===1?25:11}" stroke="${color(state.selected)}" stroke-width="1.8" stroke-dasharray="3 4" fill="none"/>`;}}
   if(!answer&&keyboardMode&&cursor!==null){const [x,y]=cent(cursor);svg+=`<rect x="${x-28}" y="${y-28}" width="56" height="56" rx="6" stroke="#183f43" stroke-width="2.5" stroke-dasharray="5 3" fill="none"/>`;}
@@ -591,7 +646,7 @@ function parseFishingChallenge(query) {
   state.edges=next;syncPaths();return true;
  }
  function selectCell(c){if((state.puzzle.blocked||[]).includes(c))return false;state.activeCell=c;cursor=c;const owner=state.paths.findIndex(a=>a.includes(c));if(owner>=0)state.selected=owner;}
- let drawingFrame=null;
+ let drawingFrame=null,lastTap=null,pendingDouble=null,handledDouble=null;
  function paintDrawing(){if(typeof requestAnimationFrame!=='function'){render();return;}if(drawingFrame===null)drawingFrame=requestAnimationFrame(()=>{drawingFrame=null;render();});}
  function snapshot(){return {edges:clone(state.edges||[]),paths:clone(state.paths),selected:state.selected,activeCell:state.activeCell};}
  function restoreDrawing(before){state.edges=clone(before.edges||[]);state.paths=clone(before.paths);state.selected=before.selected;state.activeCell=before.activeCell;}
@@ -608,11 +663,27 @@ function parseFishingChallenge(query) {
  function movePointer(e){if(!gesture||gesture.pointer!==e.pointerId||gesture.blocked)return;const pt=pointAt(e);if(cellOf(pt)===null){gesture.blocked=true;return;}for(const c of crossedCells(gesture.point,pt)){const a=gesture.last;if(gesture.mode===null)gesture.mode=(state.edges||[]).some(pair=>edgeKey(...pair)===edgeKey(a,c))?'erase':'draw';if(!edgeChange(a,c,gesture.mode==='erase')){gesture.blocked=true;break;}gesture.last=c;selectCell(c);}gesture.point=pt;paintDrawing();}
  $('board').addEventListener('pointerdown',e=>{
   if(!state.puzzle||rankedLocked()||e.button!==0||gesture)return;const c=cellAt(e);if(c===null||(state.puzzle.blocked||[]).includes(c))return;e.preventDefault();$('board').focus({preventScroll:true});keyboardMode=false;
-  const before=snapshot();gesture={before,pointer:e.pointerId,last:c,point:pointAt(e),mode:null,blocked:false,axis:null};selectCell(c);paintDrawing();$('board').setPointerCapture(e.pointerId);
+  const before=snapshot();gesture={before,historyDepth:history.length,pointer:e.pointerId,last:c,point:pointAt(e),mode:null,blocked:false,axis:null};selectCell(c);paintDrawing();$('board').setPointerCapture(e.pointerId);
  });
  $('board').addEventListener('pointermove',e=>{if(!gesture||gesture.pointer!==e.pointerId)return;e.preventDefault();const samples=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];for(const sample of samples)movePointer({...sample,pointerId:e.pointerId,clientX:sample.clientX,clientY:sample.clientY});movePointer(e);});
- function endPointer(e,cancel){if(!gesture||gesture.pointer!==e.pointerId)return;const g=gesture;if(!cancel)movePointer(e);gesture=null;if(cancel){restoreDrawing(g.before);render();save();return;}if(g.mode===null&&JSON.stringify(g.before.edges)===JSON.stringify(state.edges)&&g.before.activeCell!==undefined&&g.before.activeCell!==null&&g.before.activeCell!==g.last&&E.adjacent(g.before.activeCell,g.last,state.puzzle.size)){edgeChange(g.before.activeCell,g.last);selectCell(g.last);}finish(g.before);}
+ function endPointer(e,cancel){if(!gesture||gesture.pointer!==e.pointerId)return;const g=gesture;if(!cancel)movePointer(e);gesture=null;if(cancel){restoreDrawing(g.before);render();save();return;}if(g.mode===null){const now=Date.now();if(lastTap?.cell===g.last&&now-lastTap.time<1000){pendingDouble=lastTap;if(now-lastTap.time<380){doubleClear(g.last,lastTap);return;}}else pendingDouble=null;lastTap={cell:g.last,time:now,before:g.before,depth:g.historyDepth};}else{lastTap=null;pendingDouble=null;}if(g.mode===null&&JSON.stringify(g.before.edges)===JSON.stringify(state.edges)&&g.before.activeCell!==undefined&&g.before.activeCell!==null&&g.before.activeCell!==g.last&&E.adjacent(g.before.activeCell,g.last,state.puzzle.size)){edgeChange(g.before.activeCell,g.last);selectCell(g.last);}finish(g.before);}
  $('board').addEventListener('pointerup',e=>endPointer(e,false));$('board').addEventListener('pointercancel',e=>endPointer(e,true));$('board').addEventListener('lostpointercapture',e=>{if(gesture)endPointer(e,true);});
+ function clearComponentAt(c,before=snapshot(),depth=history.length){
+  const route=components(before.edges).find(a=>a.includes(c));if(!route||route.length<2)return false;
+  restoreDrawing(before);history.splice(depth);const cells=new Set(route);state.edges=state.edges.filter(([a,b])=>!cells.has(a)&&!cells.has(b));syncPaths();state.activeCell=c;
+  const owner=state.puzzle.fishermen.findIndex(f=>cells.has(f.cell));if(owner>=0)state.selected=owner;finish(before);return true;
+ }
+ function doubleClear(c,tap){
+  const before=tap?.before||snapshot(),depth=tap?.depth??history.length;
+  if(!clearComponentAt(c,before,depth)&&tap){restoreDrawing(before);history.splice(depth);render();save();}
+  lastTap=null;pendingDouble=null;handledDouble={cell:c,time:Date.now()};
+ }
+ $('board').addEventListener('dblclick',e=>{
+  if(!state.puzzle||rankedLocked())return;e.preventDefault();const c=cellAt(e);if(c===null)return;
+  if(handledDouble?.cell===c&&Date.now()-handledDouble.time<1000)return;
+  doubleClear(c,pendingDouble?.cell===c&&Date.now()-pendingDouble.time<1000?pendingDouble:null);
+ });
+
  $('board').addEventListener('keydown',e=>{if(!state.puzzle||rankedLocked())return;const n=state.puzzle.size;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keyboardMode=true;if(state.activeCell===null||state.activeCell===undefined)state.activeCell=state.puzzle.fishermen[state.selected].cell;cursor??=state.activeCell??state.puzzle.fishermen[state.selected].cell;const next=cursor+{ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key];if(next>=0&&next<n*n&&E.adjacent(cursor,next,n)&&!(state.puzzle.blocked||[]).includes(next))cursor=next;render();$('boardNote').textContent=`第 ${Math.floor(cursor/n)+1} 行，第 ${cursor%n+1} 列，回车选格。`;}if(e.key==='Enter'||e.key===' '){e.preventDefault();cursor??=state.puzzle.fishermen[state.selected].cell;const before=snapshot();visit(cursor);finish(before);}});
  $('roster').onclick=e=>{if(!state.puzzle||rankedLocked())return;const b=e.target.closest('[data-fisher]');if(!b)return;state.selected=+b.dataset.fisher;selectCell(state.paths[state.selected].at(-1));render();save();};
  function undo(){if(rankedLocked()||!history.length)return;restoreDrawing(history.pop());if(state.won){state.won=false;state.startedAt=Date.now();}render();save();}
@@ -623,7 +694,7 @@ function parseFishingChallenge(query) {
 
  function modal(title,html,{wide=false}={}){$('modal').classList.toggle('wide',wide);$('modalTitle').textContent=title;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();}
  $('closeModal').onclick=()=>$('modal').close();$('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
- function rules(){modal('钓鱼的规则',`<p>每一位渔夫，都在等待属于自己的一条鱼。</p><ol><li>数字代表渔夫。从每位渔夫出发，沿格子中心上下左右前进，最终连接一条鱼；允许转弯，不允许斜走或分叉。</li><li>数字表示钓线经过的格数，<strong>包含渔夫格和鱼格</strong>。“？”可以表示任意长度。</li><li>每位渔夫恰好连接一条鱼，每条鱼只连接一位渔夫。不能穿过其他渔夫，钓到鱼后不能继续前进。</li><li>线路不能交叉、重复或共用格点；位于相邻格中的不同线路可以并行。</li><li>所有可通行的水域格都要被钓线经过一次。礁石、珊瑚和水草障碍不能起线、不能通过，也不计入覆盖格数。全部水域覆盖且连接正确，即可通关。</li></ol><h3>看一个完整例子</h3><p>下面是 7 × 7 例题，以及它唯一的完整解答。相同颜色属于同一条钓线。</p><div class="tutorial-grid"><figure><figcaption>例题 · 先观察渔夫和鱼</figcaption><div class="answer-board" role="img" aria-label="7乘7教学例题，9位渔夫和9条鱼">${boardSvg(E.example,E.example.fishermen.map(f=>[f.cell]),{answer:true})}</div></figure><figure><figcaption>解答 · 9 条钓线铺满 49 格</figcaption><div class="answer-board" role="img" aria-label="教学例题的唯一完整解答">${boardSvg(E.example,E.example.solution,{answer:true})}</div></figure></div><div class="tutorial-explanation"><p><strong>如何数格：</strong>数字 2 直接连到上方的鱼：渔夫格 + 鱼格，恰好是 2 格。</p><p><strong>如何转弯：</strong>最上方的数字 6 向左两格、向下一格、向左一格，再向上一格到鱼；加上自身格，一共 6 格。</p><p><strong>如何完成：</strong>每位渔夫连接一条鱼，全部 49 格各经过一次，没有重叠和遗漏。</p></div><p><strong>操作：</strong>从任意格、鱼或数字开始拖动，也可逐格点击；从线段端点续画，连到另一端点时自动合并。沿已有线边开始拖动可擦除，切断后保留两侧线段。一次拖动可整体撤销。键盘可用方向键移动光标、回车选格、Ctrl / ⌘ + Z 撤销。</p><p>左上角设置可以配置盘面大小和鱼的数量；默认为 6×6、随机鱼数。保存设置后点击出题按钮生成。两种模式、任意大小都可能出现“？”。右上角灯泡用于查看当前随机题答案，确认后才会标记本局已使用答案；阅读这里的教学例题不影响当前游戏。排行榜内可切换挑战模式；进入模式后点击“随机新题”才出题。挑战不要求登录，通关后计时停止，只有上传排行榜时需要登录。首次打开、登录与切换模式都不自动加载盘面。</p>`,{wide:true});}
+ function rules(){modal('钓鱼的规则',`<p>每一位渔夫，都在等待属于自己的一条鱼。</p><ol><li>数字代表渔夫。从每位渔夫出发，沿格子中心上下左右前进，最终连接一条鱼；允许转弯，不允许斜走或分叉。</li><li>数字表示钓线经过的格数，<strong>包含渔夫格和鱼格</strong>。“？”可以表示任意长度。</li><li>每位渔夫恰好连接一条鱼，每条鱼只连接一位渔夫。鱼的颜色、长相和朝向不影响规则。不能穿过其他渔夫，钓到鱼后不能继续前进。</li><li>线路不能交叉、重复或共用格点；位于相邻格中的不同线路可以并行。</li><li>所有可通行的水域格都要被钓线经过一次。礁石、珊瑚和水草障碍不能起线、不能通过，也不计入覆盖格数。全部水域覆盖且连接正确，即可通关。</li></ol><h3>看一个完整例子</h3><p>下面是 7 × 7 例题，以及它唯一的完整解答。相同颜色属于同一条钓线。</p><div class="tutorial-grid"><figure><figcaption>例题 · 先观察渔夫和鱼</figcaption><div class="answer-board" role="img" aria-label="7乘7教学例题，9位渔夫和9条鱼">${boardSvg(E.example,E.example.fishermen.map(f=>[f.cell]),{answer:true})}</div></figure><figure><figcaption>解答 · 9 条钓线铺满 49 格</figcaption><div class="answer-board" role="img" aria-label="教学例题的唯一完整解答">${boardSvg(E.example,E.example.solution,{answer:true})}</div></figure></div><div class="tutorial-explanation"><p><strong>如何数格：</strong>数字 2 直接连到上方的鱼：渔夫格 + 鱼格，恰好是 2 格。</p><p><strong>如何转弯：</strong>最上方的数字 6 向左两格、向下一格、向左一格，再向上一格到鱼；加上自身格，一共 6 格。</p><p><strong>如何完成：</strong>每位渔夫连接一条鱼，全部 49 格各经过一次，没有重叠和遗漏。</p></div><p><strong>操作：</strong>从任意格、鱼或数字开始拖动，也可逐格点击；从线段端点续画，连到另一端点时自动合并。沿已有线边开始拖动可擦除，切断后保留两侧线段。一次拖动可整体撤销。双击任意已有线条可清除整条线，独立线段也适用。键盘可用方向键移动光标、回车选格、Ctrl / ⌘ + Z 撤销。</p><p>左上角设置可以配置盘面大小和鱼的数量；默认为 6×6、随机鱼数。保存设置后点击出题按钮生成。两种模式、任意大小都可能出现“？”。右上角灯泡用于查看当前随机题答案，确认后才会标记本局已使用答案；阅读这里的教学例题不影响当前游戏。排行榜内可切换挑战模式；进入模式后点击“随机新题”才出题。挑战不要求登录，通关后计时停止，只有上传排行榜时需要登录。首次打开、登录与切换模式都不自动加载盘面。</p>`,{wide:true});}
  $('rules').onclick=rules;
  function settings(){if(rankedMode){toast('请在排行榜选择挑战规格，退出挑战后可配置练习题。');return;}
   modal('题目设置',`<div class="setting-row"><div><label for="settingsSize">盘面大小</label><div class="setting-description">2–10 的整数，默认为 6。</div></div><input id="settingsSize" type="number" min="2" max="10" step="1"></div><div class="setting-row"><div><label for="settingsFish">鱼的数量</label><div class="setting-description">输入“随机”、整数或范围，例如 2-6。</div></div><input id="settingsFish" type="text" placeholder="随机"></div><p id="settingsError" role="status"></p><p>设置仅用于下一题。普通题优先不加障碍；仅在鱼很少且难以出题时尝试少量、分散的礁石或珊瑚。两种模式、任意大小都可能出现“？”。</p><div class="dialog-actions"><button class="secondary" id="cancelSettings">取消</button><button class="primary" id="saveSettings">保存设置</button></div>`);
@@ -686,13 +757,14 @@ function parseFishingChallenge(query) {
    toast('当前浏览器无法生成新题。');
   }
  }
- async function loadPracticePuzzle(id,config,legacyLevel,onGenerated) {
+ async function loadPracticePuzzle(id,config,legacyLevel,onGenerated,randomTask) {
   if(rankedMode){toast('挑战模式只能随机出题，通关后才显示编号。');return;}
   if(/^R[A-F0-9]{5}$/.test(id)){
    try{const data=await api('resolve',{code:id});fresh(data.puzzle);return;}catch(error){if(error.message!=='NOT_FOUND'){toast(errorText(error));return;}}
   }
   solveFishingChallenge({id, level:legacyLevel||level,config:config===false?undefined:config||practiceIdConfig(id)||practiceConfig}, next => {
    if (challengeQuery) switchChallenge(fishingParams(next));
+   if(randomTask&&seenPracticeBoard(next)){if(randomTask.tries>=24){toast('当前参数近期可用的新布局不足，请调整盘面大小或鱼的数量。');return;}const nextId=id.slice(0,3)+randomPuzzleSeed().slice(-3);loadPracticePuzzle(nextId,next.generationConfig||config,legacyLevel,onGenerated,{tries:randomTask.tries+1});return;}
    fresh(next);if(onGenerated)onGenerated();
    toast(next.blocked?.length?'新题已就绪，已加入 '+next.blocked.length+' 格海底障碍。':'新题已就绪。');
   });
@@ -704,9 +776,9 @@ function parseFishingChallenge(query) {
  const count=pool[Math.floor(Math.random()*pool.length)];return 'Q'+(practiceConfig.size*51+count).toString(36).toUpperCase().padStart(2,'0')+randomPuzzleSeed().slice(-3);}
  function confirmPracticeReplace(onDone){if(!state.puzzle||state.won){onDone();return;}modal('放弃本题？','<p>当前题目尚未完成，继续将放弃本题及当前进度。</p><div class="dialog-actions"><button class="secondary" id="keepPractice">继续作答</button><button class="primary" id="abandonPractice">确认放弃</button></div>');$('keepPractice').onclick=()=>$('modal').close();$('abandonPractice').onclick=()=>{$('modal').close();onDone();};}
  function advanceFishMix(){let slot=fishMixCursor;try{const saved=localStorage.getItem('fishing.fishMix.v1');if(saved!==null)slot=Number(saved)||0;}catch{}fishMixCursor=(slot+1)%5;try{localStorage.setItem('fishing.fishMix.v1',String(fishMixCursor));}catch{}}
- function replacePractice(id,config,onGenerated){cancelGeneration();emptyGame();loadPracticePuzzle(id,config,undefined,onGenerated);}
+ function replacePractice(id,config,onGenerated,avoidRecent=false){cancelGeneration();emptyGame();loadPracticePuzzle(id,config,undefined,onGenerated,avoidRecent?{tries:0}:undefined);}
  function startNumberedFishing(id,config){if(rankedMode)return;confirmPracticeReplace(()=>replacePractice(id,config));}
- function newGame() { if(rankedMode){newRankedPuzzle();return;}confirmPracticeReplace(()=>{const hasPlain=practiceConfig.size**2<=practiceConfig.maxFish*10,hasScarce=practiceConfig.size**2>practiceConfig.minFish*10;replacePractice(randomPracticeId(false),undefined,hasPlain&&hasScarce?advanceFishMix:undefined);}); }
+ function newGame() { if(rankedMode){newRankedPuzzle();return;}confirmPracticeReplace(()=>{const hasPlain=practiceConfig.size**2<=practiceConfig.maxFish*10,hasScarce=practiceConfig.size**2>practiceConfig.minFish*10;replacePractice(randomPracticeId(false),undefined,hasPlain&&hasScarce?advanceFishMix:undefined,true);}); }
  $('newGame').onclick = newGame;
  $('specify').onclick = () => {if(rankedMode)return;const query=new URLSearchParams(window.location.search||'');const task=parseFishingChallenge(query);if(task){confirmPracticeReplace(()=>{cancelGeneration();emptyGame();if(task.clues)solveFishingChallenge(task,next=>fresh(next));else loadPracticePuzzle(task.id,task.config||false,task.level);});return;}numberDialog(normalizePuzzleSeed(query.get('id')||'')||state.puzzle?.id,startNumberedFishing);};
  $('closeSeed').onclick = () => $('seedDialog').close();
@@ -722,7 +794,7 @@ const cfg=window.FISHING_ONLINE;
 const online=cfg&&window.supabase?window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const RANK_SAVE='fishing.ranked.v1';
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const errorText=e=>({LOGIN_REQUIRED:'请先登录并确认邮箱。',PROFILE_REQUIRED:'请先在账号中保存排行榜昵称。',BANNED:'此账号暂不能参与挑战，请联系管理员。',NOT_ACTIVE:'本次挑战已结束或超过 24 小时。',INVALID_SOLUTION:'线路未通过服务器核验，请检查。',SERVICE_ERROR:'在线服务暂不可用，请稍后重试。',NOT_FOUND:'未找到已完成的挑战编号。',DATABASE:'在线服务暂不可用。'}[e?.message]||e?.message||'请求失败，请检查网络后重试。');
+const errorText=e=>({LOGIN_REQUIRED:'请先登录并确认邮箱。',PROFILE_REQUIRED:'请先在账号中保存排行榜昵称。',BANNED:'此账号暂不能参与挑战，请联系管理员。',NOT_ACTIVE:'本次挑战已结束或超过 24 小时。',INVALID_SOLUTION:'线路未通过服务器核验，请检查。',SERVICE_ERROR:'在线服务暂不可用，请稍后重试。',NO_FRESH_PUZZLES:'近期已玩过本规格的可用挑战题，请切换规格或练习模式。',NOT_FOUND:'未找到已完成的挑战编号。',DATABASE:'在线服务暂不可用。'}[e?.message]||e?.message||'请求失败，请检查网络后重试。');
 async function api(action,data={}){
  if(!online)throw Error('在线服务尚未配置，练习模式仍可使用。');
  const {data:{session}}=await online.auth.getSession();
@@ -794,7 +866,7 @@ function enterRanked(){
 async function requestRankedPuzzle(){
  if(rankedBusy)return;const request=++rankedRequest;rankedBusy=true;emptyGame();render();
  try{
-  const data=await api('start',{size:rankedSize});if(!rankedMode||request!==rankedRequest)return;rankedRun={size:data.puzzle.size,run_id:data.run_id,guest_key:data.guest_key,status:'active',started_at:data.started_at,elapsedBase:Date.parse(data.server_now)-Date.parse(data.started_at),localStart:Date.now()};
+  const data=await api('start',{size:rankedSize,exclude_keys:challengeExclusions(rankedSize)});if(!rankedMode||request!==rankedRequest)return;rankedRun={size:data.puzzle.size,run_id:data.run_id,guest_key:data.guest_key,status:'active',started_at:data.started_at,elapsedBase:Date.parse(data.server_now)-Date.parse(data.started_at),localStart:Date.now()};
   const p=clone(data.puzzle);delete p.id;delete p.solution;fresh(p);toast('挑战开始，完成后显示编号。');
  }catch(error){if(request===rankedRequest)toast(errorText(error));}finally{if(request===rankedRequest){rankedBusy=false;render();}}
 }
@@ -803,7 +875,7 @@ function newRankedPuzzle(){
  requestRankedPuzzle();
 }
 function backToPractice(){
- rankedRequest++;rankedMode=false;rankedRun=null;rankedBusy=false;uploadPending=false;history=[];gesture=null;cursor=null;keyboardMode=false;cancelGeneration();emptyGame();
+ rankedRequest++;rankedMode=false;rankedRun=null;rankedBusy=false;uploadPending=false;history=[];gesture=null;cursor=null;keyboardMode=false;lastTap=null;pendingDouble=null;handledDouble=null;cancelGeneration();emptyGame();
 }
 function exitRanked(){
  if(rankedRun?.status==='active'){confirmAbandon(()=>{backToPractice();$('modal').close();});return;}
