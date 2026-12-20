@@ -4,14 +4,14 @@
 
 后端使用现有 SXGames 项目 `tizztcgzrmatufrluylk`，与其他游戏共用 Supabase Auth，钓鱼数据独立。没有修改原有站点默认 URL、邮箱确认开关或其他游戏的数据表。新增精确回跳地址：`https://steven-xie-x.github.io/SXGames3/Fishing/Fishing.html`。
 
-线上仓库另提供 `fishing-backend.zip` 完整源码包（不含实际题库或秘密凭据）。解压后可先运行 `node build-bank.cjs 32` 生成本地测试题库，再运行测试。
+线上仓库另提供 `fishing-backend.zip` 完整源码包（不含实际题库或秘密凭据）。解压后可先运行 `node build-clustered-bank.cjs` 生成本地测试题库，再运行测试。
 
 ## 部署及权限
 
-- 数据库定义：先执行 `supabase/schema.sql`，再执行 `supabase/guest.sql`。在项目 SQL Editor 执行；三表都启用 RLS，并撤销浏览器角色的直接访问。
+- 数据库定义：先执行 `supabase/schema.sql`，再执行 `supabase/guest.sql` 和 `supabase/layout.sql`。在项目 SQL Editor 执行；三表都启用 RLS，并撤销浏览器角色的直接访问。
 - Edge Function：`supabase/functions/fishing-api/index.ts` 和 `engine.mjs`；固定使用 `@supabase/supabase-js@2.95.0`。需要平台提供 `SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`，这些值不得放进网页或仓库。
 - 函数网关关闭“Verify JWT with legacy secret”；昵称维护和成绩上传在函数内调用 `auth.getUser()` 核验真实用户。游玩、排行榜与完成题号查询不需要登录；游客挑战使用服务器签发的随机凭证，数据库只保存凭证摘要。
-- 挑战题库 `supabase/private-bank.json` 只保存在本地管理目录和受限数据库中，不上传 GitHub Pages。通过 `build-bank.cjs` 生成新题库，验证后导入 `fishing_puzzles`。新增题库不会修改已开始的挑战。
+- 挑战题库 `supabase/private-bank.json` 只保存在本地管理目录和受限数据库中，不上传 GitHub Pages。通过 `build-clustered-bank.cjs` 生成新题库，验证后导入 `fishing_puzzles`。新增题库不会修改已开始的挑战。
 - 注册沿用项目现有邮箱设置。页面依据 Auth 返回的会话决定直接登录或提示确认邮件；密码找回使用 Supabase Auth。邮件发送额度、SMTP 和用户封禁由项目后台管理。
 
 ## 排名和挑战
@@ -42,3 +42,9 @@ update public.fishing_puzzles set enabled=false where bank_id='替换为题库ID
 ## 验证
 
 在管理目录运行：`node --test tests/*.test.cjs`。测试覆盖 300 道练习题、32 道挑战题的唯一性、挑战状态流转、服务端所有权检查、非法解答、伪造时间与跨域规则。实际部署后另检查排行榜返回 200、游客开始挑战返回 200、未登录上传成绩返回 401，并使用自己的账号走一次真实通关流程。
+
+## 自由绘线与挑战布局
+
+可从任意格、数字或鱼起线，线段两端可以续画并合并。沿已有线边拖动可擦除，每次拖动整体撤销。服务端仍核验按渔夫排列的完整路径。
+
+挑战题库为 120 道不同基础题：fish_edge 30 道、fish_center 30 道、mixed 60 道。中心为中间 4×4，外围为最外圈；集中布局的鱼与数字各至少 75% 位于对应区域。抽题先按 25%／25%／50% 选择分类，再在分类内随机抽取并旋转或镜像。旧题停用，不删除历史挑战。
