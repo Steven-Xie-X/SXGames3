@@ -217,7 +217,7 @@ function fishingEngine() {
   else{const m=text.match(/^(\d+)\s*(?:[-–－]\s*(\d+))?$/);if(!m)throw Error('鱼的数量请输入“随机”、整数或范围，例如 2-6。');minFish=Number(m[1]);maxFish=Number(m[2]||m[1]);if(minFish<1||maxFish<minFish||maxFish>max)throw Error('鱼的数量须在 1–'+max+' 之间，范围下限不能超过上限。');}
   return {size:n,minFish,maxFish,fishText:text||'随机'};
  }
- function generateConfigured(config,{random=Math.random,timeout=12000,numbered=false,maxAttempts=160}={}){
+ function generateConfigured(config,{random=Math.random,timeout=12000,numbered=false,maxAttempts=160,stepBudget=350000}={}){
   const {size:n,minFish,maxFish}=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish));
   const rand=m=>Math.floor(random()*m),deadline=numbered?Infinity:Date.now()+timeout,total=n*n;
   const neighbors=Array.from({length:total},(_,v)=>[v-n,v+n,v-1,v+1].filter(q=>q>=0&&q<total&&adjacent(v,q,n)));
@@ -227,7 +227,7 @@ function fishingEngine() {
    const count=minFish+rand(maxFish-minFish+1),lengths=Array(count).fill(2);for(let j=count*2;j<total;j++)lengths[rand(count)]++;
    let offset=0;const pieces=lengths.map(l=>{const a=route.slice(offset,offset+l);offset+=l;return rand(2)?a:a.reverse();});
    const p={size:n,kind:'random',level:'custom',fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};
-   try{const result=solve(p,{timeout:numbered?Infinity:Math.min(300,deadline-Date.now()),maxSteps:350000,maxRows:50000});if(result.count!==1)continue;p.solution=result.solution;
+   try{const result=solve(p,{timeout:numbered?Infinity:Math.min(300,deadline-Date.now()),maxSteps:stepBudget,maxRows:50000});if(result.count!==1)continue;p.solution=result.solution;
     // With exactly one hidden length, full coverage still fixes its value.
     if(random()<.35)p.fishermen[rand(count)].length=null;
     return p;
@@ -245,11 +245,11 @@ function fishingEngine() {
   const parsed=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish)),{size:n,minFish,maxFish}=parsed,total=n*n,rand=m=>Math.floor(random()*m),count=minFish+rand(maxFish-minFish+1),deadline=numbered?Infinity:Date.now()+timeout;
   const neighbors=Array.from({length:total},(_,v)=>[v-n,v+n,v-1,v+1].filter(q=>q>=0&&q<total&&adjacent(v,q,n)));
   const build=(pieces)=>{const used=new Set(pieces.flat()),p={size:n,kind:'random',level:'custom',blocked:Array.from({length:total},(_,i)=>i).filter(c=>!used.has(c)),fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};if(!p.blocked.length)return null;
-   try{const result=solve(p,{timeout:numbered?Infinity:Math.max(1,Math.min(180,deadline-Date.now())),maxSteps:100000,maxRows:30000});if(result.count!==1)return null;p.solution=result.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;}catch(error){if(error.message!=='budget')throw error;return null;}
+   try{const result=solve(p,{timeout:numbered?Infinity:Math.max(1,Math.min(180,deadline-Date.now())),maxSteps:50000,maxRows:30000});if(result.count!==1)return null;p.solution=result.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;}catch(error){if(error.message!=='budget')throw error;return null;}
   };
   // First try small, irregular reefs; each retained piece remains connected.
-  for(let attempt=0;attempt<16&&Date.now()<deadline;attempt++){
-   const obstacles=Math.min(total-count*2,Math.max(1,Math.floor(total*(.08+.08*Math.floor(attempt/4)))));if(obstacles<1)break;
+  for(let attempt=0;attempt<8&&Date.now()<deadline;attempt++){
+   const obstacles=Math.min(total-count*2,Math.max(1,Math.floor(total*(.08+.08*Math.floor(attempt/2)))));if(obstacles<1)break;
    let route=Array.from({length:total},(_,i)=>Math.floor(i/n)*n+(Math.floor(i/n)%2?n-1-i%n:i%n));for(let k=0;k<total*8;k++){if(rand(2))route.reverse();const near=neighbors[route[0]],j=route.indexOf(near[rand(near.length)]);if(j>1)route=route.slice(0,j).reverse().concat(route.slice(j));}
    const lengths=Array(count).fill(2),gaps=Array(count+1).fill(0);for(let j=count*2;j<total-obstacles;j++)lengths[rand(count)]++;for(let j=0;j<obstacles;j++)gaps[rand(gaps.length)]++;
    let at=gaps[0];const pieces=lengths.map((l,i)=>{const a=route.slice(at,at+l);at+=l+gaps[i+1];return rand(2)?a:a.reverse();});const p=build(pieces);if(p)return p;
@@ -269,7 +269,7 @@ function fishingEngine() {
   const result=solve(p,{timeout:Infinity,maxSteps:500000,maxRows:50000});if(result.count!==1||!validate(p,result.solution).complete)throw Error('暂时无法生成此参数组合，请重试。');p.solution=result.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;
  }
  function generateAdaptive(config,options={}){
-  try{return generateConfigured(config,{...options,maxAttempts:8});}catch(error){if(!/此参数组合/.test(error.message))throw error;return generateObstacles(config,options);}
+  try{return generateConfigured(config,{...options,maxAttempts:2,stepBudget:60000});}catch(error){if(!/此参数组合/.test(error.message))throw error;return generateObstacles(config,options);}
  }
 
  return {example,adjacent,validate,solve,generate,generateConfigured,generateAdaptive,generateObstacles,parseConfig,sharedFishingBoard,waterTotal};
@@ -394,18 +394,18 @@ function numberDialog(current, start) {
   };
 }
 function fishingParams(puzzle) {
-  const data = [2,3].includes(puzzle.seedVersion)?{v:String(puzzle.seedVersion),size:String(puzzle.size),fish:puzzle.generationConfig?.fishText||String(puzzle.fish.length)}:{v:'1',level:puzzle.level};
+  const data = [2,3].includes(puzzle.seedVersion)?{v:'3',size:String(puzzle.size),fish:puzzle.generationConfig?.fishText||String(puzzle.fish.length)}:{v:'1',level:puzzle.level};
   if (puzzle.id && [1,2,3].includes(puzzle.seedVersion)) data.id = puzzle.id;
   else data.board = encodeClues([puzzle.fishermen.map(f => [f.cell, f.length]), puzzle.fish]);
   return new URLSearchParams(data);
 }
 function parseFishingChallenge(query) {
-  if(['2','3'].includes(query.get('v'))){try{const id=normalizePuzzleSeed(query.get('id')),config=E.parseConfig(query.get('size'),query.get('fish'));return id?{id,config,generatorVersion:Number(query.get('v'))}:null;}catch{return null;}}
+  if(['2','3'].includes(query.get('v'))){try{const id=normalizePuzzleSeed(query.get('id')),config=E.parseConfig(query.get('size'),query.get('fish'));return id?{id,config}:null;}catch{return null;}}
   const level = query.get('level');
   if (query.get('v') !== '1' || !Object.hasOwn(labels, level) || query.has('id') === query.has('board')) return null;
   if (query.has('id')) {
     const id = normalizePuzzleSeed(query.get('id'));
-    return id ? {id, level, params: new URLSearchParams({v: '1', level, id})} : null;
+    const size={easy:5,normal:7,hard:9}[level];return id&&size?{id,config:E.parseConfig(size,'随机')}:null;
   }
   const clues = decodeClues(query.get('board'));
   if (!E.sharedFishingBoard(level, clues)) return null;
@@ -568,9 +568,9 @@ function parseFishingChallenge(query) {
       postMessage({puzzle});
       return;
      }
-     const puzzle = data.config?(data.generatorVersion===2?E.generateConfigured:E.generateAdaptive)(data.config,{random:seededPuzzleRandom(data.id),numbered:true}):E.generate(data.level, {random: seededPuzzleRandom(data.id), numbered: true});
+     const puzzle = E.generateAdaptive(data.config||E.parseConfig({easy:5,normal:7,hard:9}[data.level]||6,'随机'),{random:seededPuzzleRandom(data.id),numbered:true});
      puzzle.id = data.id;
-     puzzle.seedVersion = data.config?(data.generatorVersion===2?2:3):1;
+     puzzle.seedVersion = 3;
      if(data.config)puzzle.generationConfig=data.config;
      postMessage({puzzle});
     } catch (error) { postMessage({error: error.message}); }
@@ -599,18 +599,18 @@ function parseFishingChallenge(query) {
     cancelGeneration();
     toast('本次生成超时，请重试或增加鱼的数量。');
    }, task.config?15000:5000);
-   w.postMessage({id: task.id, level: task.level, clues: task.clues, config:task.config,generatorVersion:task.generatorVersion});
+   w.postMessage({id: task.id, level: task.level, clues: task.clues, config:task.config});
   } catch {
    cancelGeneration();
    toast('当前浏览器无法生成新题。');
   }
  }
- async function loadPracticePuzzle(id,config,legacyLevel,generatorVersion) {
+ async function loadPracticePuzzle(id,config,legacyLevel) {
   if(rankedMode){toast('挑战模式只能随机出题，通关后才显示编号。');return;}
   if(/^R[A-F0-9]{5}$/.test(id)){
    try{const data=await api('resolve',{code:id});fresh(data.puzzle);return;}catch(error){if(error.message!=='NOT_FOUND'){toast(errorText(error));return;}}
   }
-  solveFishingChallenge({id, level:legacyLevel||level,config:config===false?undefined:config||practiceIdConfig(id)||practiceConfig,generatorVersion:generatorVersion||(/^P[A-Z0-9]{5}$/.test(id)?2:3)}, next => {
+  solveFishingChallenge({id, level:legacyLevel||level,config:config===false?undefined:config||practiceIdConfig(id)||practiceConfig}, next => {
    if (challengeQuery) switchChallenge(fishingParams(next));
    fresh(next);
    toast(next.blocked?.length?'新题已就绪，已加入 '+next.blocked.length+' 格海底障碍。':'新题已就绪。');
@@ -622,7 +622,7 @@ function parseFishingChallenge(query) {
  function startNumberedFishing(id,config){if(rankedMode)return;confirmPracticeReplace(()=>{cancelGeneration();emptyGame();loadPracticePuzzle(id,config);});}
  function newGame() { if(rankedMode){newRankedPuzzle();return;}startNumberedFishing(randomPracticeId()); }
  $('newGame').onclick = newGame;
- $('specify').onclick = () => {if(rankedMode)return;const query=new URLSearchParams(window.location.search||'');const task=parseFishingChallenge(query);if(task){confirmPracticeReplace(()=>{cancelGeneration();emptyGame();if(task.clues)solveFishingChallenge(task,next=>fresh(next));else loadPracticePuzzle(task.id,task.config||false,task.level,task.generatorVersion);});return;}numberDialog(normalizePuzzleSeed(query.get('id')||'')||state.puzzle?.id,startNumberedFishing);};
+ $('specify').onclick = () => {if(rankedMode)return;const query=new URLSearchParams(window.location.search||'');const task=parseFishingChallenge(query);if(task){confirmPracticeReplace(()=>{cancelGeneration();emptyGame();if(task.clues)solveFishingChallenge(task,next=>fresh(next));else loadPracticePuzzle(task.id,task.config||false,task.level);});return;}numberDialog(normalizePuzzleSeed(query.get('id')||'')||state.puzzle?.id,startNumberedFishing);};
  $('closeSeed').onclick = () => $('seedDialog').close();
  $('share').onclick = () => {
   if(rankedMode){toast('挑战过程中不能分享编号或题目。');return;}
