@@ -224,14 +224,20 @@ function fishingEngine() {
   for(let attempt=0;attempt<maxAttempts&&Date.now()<deadline;attempt++){
    let route=Array.from({length:total},(_,i)=>Math.floor(i/n)*n+(Math.floor(i/n)%2?n-1-i%n:i%n));
    for(let k=0;k<total*12;k++){if(rand(2))route.reverse();const near=neighbors[route[0]],j=route.indexOf(near[rand(near.length)]);if(j>1)route=route.slice(0,j).reverse().concat(route.slice(j));}
-   const count=minFish+rand(maxFish-minFish+1),lengths=Array(count).fill(2);for(let j=count*2;j<total;j++)lengths[rand(count)]++;
+   const count=chooseFishCount({size:n,minFish,maxFish},random),lengths=Array(count).fill(2);for(let j=count*2;j<total;j++)lengths[rand(count)]++;
    let offset=0;const pieces=lengths.map(l=>{const a=route.slice(offset,offset+l);offset+=l;return rand(2)?a:a.reverse();});
    const p={size:n,kind:'random',level:'custom',fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};
-   try{const result=solve(p,{timeout:numbered?Infinity:Math.min(300,deadline-Date.now()),maxSteps:stepBudget,maxRows:50000});if(result.count!==1)continue;p.solution=result.solution;
+   try{const result=verifyGeneration(p,{timeout:numbered?Infinity:Math.min(300,deadline-Date.now()),maxSteps:stepBudget,preferred:pieces});if(result.count!==1)continue;p.solution=result.solution;
     // With exactly one hidden length, full coverage still fixes its value.
     if(random()<.35)p.fishermen[rand(count)].length=null;
     return p;
    }catch(error){if(error.message!=='budget')throw error;}
+  }
+  if(maxFish===Math.floor(total/2)){
+   const pieces=[];for(let r=0;r<n;r++)for(let c=0;c+1<n;c+=2)pieces.push([r*n+c,r*n+c+1]);
+   if(n%2){pieces.push([n-1,2*n-1,3*n-1]);for(let r=3;r+1<n;r+=2)pieces.push([r*n+n-1,(r+1)*n+n-1]);}
+   const p={size:n,kind:'random',level:'custom',fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))},result=verifyGeneration(p,{timeout:Infinity,maxSteps:200000,preferred:pieces});
+   if(result.count===1){p.solution=result.solution;if(random()<.35)p.fishermen[rand(pieces.length)].length=null;return p;}
   }
   throw Error('此参数组合暂未找到合适题目，请重试或增加鱼的数量。');
  }
@@ -241,38 +247,113 @@ function fishingEngine() {
   const cells=p.blocked??[];if(!Array.isArray(cells)||cells.some(c=>!Number.isInteger(c)||c<0||c>=p.size*p.size)||new Set(cells).size!==cells.length)return null;
   const blocked=new Set(cells);if(p.fish.some(c=>blocked.has(c))||p.fishermen.some(f=>blocked.has(f.cell)))return null;return blocked;
  }
- function generateObstacles(config,{random=Math.random,timeout=5000,numbered=false}={}){
-  const parsed=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish)),{size:n,minFish,maxFish}=parsed,total=n*n,rand=m=>Math.floor(random()*m),count=minFish+rand(maxFish-minFish+1),deadline=numbered?Infinity:Date.now()+timeout;
-  const neighbors=Array.from({length:total},(_,v)=>[v-n,v+n,v-1,v+1].filter(q=>q>=0&&q<total&&adjacent(v,q,n)));
-  const build=(pieces)=>{const used=new Set(pieces.flat()),p={size:n,kind:'random',level:'custom',blocked:Array.from({length:total},(_,i)=>i).filter(c=>!used.has(c)),fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};if(!p.blocked.length)return null;
-   try{const result=solve(p,{timeout:numbered?Infinity:Math.max(1,Math.min(180,deadline-Date.now())),maxSteps:50000,maxRows:30000});if(result.count!==1)return null;p.solution=result.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;}catch(error){if(error.message!=='budget')throw error;return null;}
-  };
-  // First try small, irregular reefs; each retained piece remains connected.
-  for(let attempt=0;attempt<8&&Date.now()<deadline;attempt++){
-   const obstacles=Math.min(total-count*2,Math.max(1,Math.floor(total*(.08+.08*Math.floor(attempt/2)))));if(obstacles<1)break;
-   let route=Array.from({length:total},(_,i)=>Math.floor(i/n)*n+(Math.floor(i/n)%2?n-1-i%n:i%n));for(let k=0;k<total*8;k++){if(rand(2))route.reverse();const near=neighbors[route[0]],j=route.indexOf(near[rand(near.length)]);if(j>1)route=route.slice(0,j).reverse().concat(route.slice(j));}
-   const lengths=Array(count).fill(2),gaps=Array(count+1).fill(0);for(let j=count*2;j<total-obstacles;j++)lengths[rand(count)]++;for(let j=0;j<obstacles;j++)gaps[rand(gaps.length)]++;
-   let at=gaps[0];const pieces=lengths.map((l,i)=>{const a=route.slice(at,at+l);at+=l+gaps[i+1];return rand(2)?a:a.reverse();});const p=build(pieces);if(p)return p;
+function solveEdges(p,{limit=2,maxSteps=50000,timeout=3000,preferred=null}={}){
+ const n=p.size,total=n*n;if(!Array.isArray(p.blocked??[])||(p.blocked||[]).some(c=>!Number.isInteger(c)||c<0||c>=total)||new Set(p.blocked||[]).size!==(p.blocked||[]).length)return {count:0,solution:null,steps:0};
+ const blocked=new Set(p.blocked||[]);if(p.fish.some(c=>blocked.has(c))||p.fishermen.some(f=>blocked.has(f.cell)))return {count:0,solution:null,steps:0};
+ const fish=new Set(p.fish),starts=new Map(p.fishermen.map((f,i)=>[f.cell,i])),cells=Array.from({length:total},(_,i)=>i).filter(c=>!blocked.has(c));
+ const edges=[],at=Array.from({length:total},()=>[]),target=Array.from({length:total},(_,c)=>blocked.has(c)?0:fish.has(c)||starts.has(c)?1:2);
+ for(const c of cells)for(const q of [c+1,c+n])if(q<total&&!blocked.has(q)&&(q===c+n||Math.floor(q/n)===Math.floor(c/n))){const i=edges.length;edges.push([c,q]);at[c].push(i);at[q].push(i);}
+ let steps=0;const deadline=Date.now()+timeout,solutions=[],unknown=p.fishermen.filter(f=>f.length===null).length,remaining=cells.length-p.fishermen.reduce((s,f)=>s+(f.length||0),0),goal=p.fishermen.map(f=>f.length===null&&unknown===1?remaining:f.length),dist=(a,b)=>Math.abs(Math.floor(a/n)-Math.floor(b/n))+Math.abs(a%n-b%n);
+ const preferredEdges=new Set((preferred||[]).flatMap(a=>a.slice(1).map((c,i)=>[a[i],c].sort((a,b)=>a-b).join(':'))));
+ function propagate(s){
+  let changed=true,degree,parent,groups;
+  while(changed){if(++steps>maxSteps||Date.now()>deadline)throw Error('budget');changed=false;degree=Array(total).fill(0);
+   for(const c of cells){let yes=0,unknowns=[];for(const i of at[c])if(s[i]===1)yes++;else if(s[i]===-1)unknowns.push(i);degree[c]=yes;const need=target[c]-yes;if(need<0||need>unknowns.length)return null;if(unknowns.length&&(need===0||need===unknowns.length)){for(const i of unknowns)s[i]=need===0?0:1;changed=true;}}
+   if(changed)continue;
+   parent=Array.from({length:total},(_,i)=>i);const root=c=>{while(parent[c]!==c)c=parent[c];return c;};
+   for(let i=0;i<edges.length;i++)if(s[i]===1){const [a,b]=edges[i],ra=root(a),rb=root(b);if(ra===rb)return null;parent[rb]=ra;}
+   groups=new Map();for(const c of cells){const r=root(c);if(!groups.has(r))groups.set(r,{size:0,nums:[],fish:[],tips:[]});const g=groups.get(r);g.size++;if(starts.has(c))g.nums.push(starts.get(c));if(fish.has(c))g.fish.push(c);if(degree[c]<target[c])g.tips.push(c);}
+   const valid=(size,nums,fs)=>{if(nums.length>1||fs.length>1)return false;if(nums.length&&goal[nums[0]]!==null){const len=goal[nums[0]];if(size>len||fs.length&&size!==len)return false;}return true;};
+   for(const g of groups.values())if(!valid(g.size,g.nums,g.fish))return null;
+   for(let i=0;i<edges.length;i++)if(s[i]===-1){const [a,b]=edges[i],ra=root(a),rb=root(b),ga=groups.get(ra),gb=groups.get(rb);if(ra===rb||!valid(ga.size+gb.size,[...ga.nums,...gb.nums],[...ga.fish,...gb.fish])){s[i]=0;changed=true;}}
+   if(changed)continue;
+   const fishGroups=[...groups.values()].filter(g=>g.fish.length&&!g.nums.length);
+   for(const g of groups.values())if(g.nums.length&&!g.fish.length){const fi=g.nums[0],len=goal[fi];if(len!==null&&!fishGroups.some(fg=>fg.tips.some(b=>g.tips.some(a=>g.size+fg.size+dist(a,b)-1<=len))&&(len-1-dist(p.fishermen[fi].cell,fg.fish[0]))%2===0))return null;}
   }
-  // A winding water corridor guarantees an answer even with very few fish.
-  const route=[];for(let r=0;r<n;r+=2){const forward=(r/2)%2===0;for(let k=0;k<n;k++)route.push(r*n+(forward?k:n-1-k));if(r+2<n)route.push((r+1)*n+(forward?n-1:0));}
-  if(n%2===0)route.push((n-1)*n+route.at(-1)%n);
-  const turn=rand(8),cell=c=>{let r=Math.floor(c/n),s=c%n;if(turn>=4)s=n-1-s;for(let k=0;k<turn%4;k++)[r,s]=[s,n-1-r];return r*n+s;};
-  let pieces;
-  if(count*2<=route.length){const lengths=Array(count).fill(2);for(let j=count*2;j<route.length;j++)lengths[rand(count)]++;let at=0;pieces=lengths.map(l=>{const a=route.slice(at,at+l).map(cell);at+=l;return rand(2)?a:a.reverse();});}
-  else{ // Dense fish configurations use forced short channels.
-   pieces=[];for(let r=0;r<n&&pieces.length<count;r++)for(let c=0;c+1<n&&pieces.length<count;c+=2)pieces.push([r*n+c,r*n+c+1].map(cell));
-   if(n%2)for(let r=0;r+1<n&&pieces.length<count;r+=2)pieces.push([r*n+n-1,(r+1)*n+n-1].map(cell));
+  return {degree,groups};
+ }
+ function search(s){if(solutions.length>=limit)return;const info=propagate(s);if(!info)return;let choice=-1,best=Infinity;
+  for(const c of cells){const opts=at[c].filter(i=>s[i]===-1);if(opts.length&&opts.length<best){choice=opts[0];best=opts.length;}}
+  if(choice<0){const paths=p.fishermen.map(f=>{const path=[f.cell];let prev=-1,c=f.cell;while(!fish.has(c)){const i=at[c].find(i=>s[i]===1&&edges[i].find(v=>v!==c)!==prev);if(i===undefined)return null;const next=edges[i].find(v=>v!==c);prev=c;c=next;path.push(c);if(path.length>total)return null;}return path;});if(paths.every(Boolean))solutions.push(paths);return;}
+  const first=preferredEdges.has(edges[choice].join(':'))?1:0;for(const v of [first,1-first]){const next=s.slice();next[choice]=v;search(next);if(solutions.length>=limit)return;}
+ }
+ search(Array(edges.length).fill(-1));return {count:solutions.length,solution:solutions[0]||null,steps};
+}
+
+
+ const scatteredReferences=[{"size":5,"kind":"random","level":"custom","blocked":[6,7,22],"fishermen":[{"cell":21,"length":22}],"fish":[2],"solution":[[21,20,15,16,17,18,23,24,19,14,9,4,3,8,13,12,11,10,5,0,1,2]]},{"size":5,"kind":"random","level":"custom","blocked":[6],"fishermen":[{"cell":13,"length":14},{"cell":12,"length":10}],"fish":[4,3],"solution":[[13,18,17,16,15,20,21,22,23,24,19,14,9,4],[12,11,10,5,0,1,2,7,8,3]]},{"size":6,"kind":"random","level":"custom","blocked":[7,10,8,16,20,33],"fishermen":[{"cell":27,"length":30}],"fish":[2],"solution":[[27,21,22,28,34,35,29,23,17,11,5,4,3,9,15,14,13,19,25,26,32,31,30,24,18,12,6,0,1,2]]},{"size":6,"kind":"random","level":"custom","blocked":[28],"fishermen":[{"cell":29,"length":17},{"cell":13,"length":18}],"fish":[25,31],"solution":[[29,35,34,33,32,26,27,21,22,23,17,16,15,14,20,19,25],[13,7,8,9,10,11,5,4,3,2,1,0,6,12,18,24,30,31]]},{"size":7,"kind":"random","level":"custom","blocked":[30,42,23,32,11,10,9,0],"fishermen":[{"cell":1,"length":41}],"fish":[35],"solution":[[1,2,3,4,5,6,13,12,19,20,27,26,33,34,41,48,47,40,39,46,45,44,43,36,37,38,31,24,25,18,17,16,15,8,7,14,21,22,29,28,35]]},{"size":7,"kind":"random","level":"custom","blocked":[17,24,16,8,21,36],"fishermen":[{"cell":9,"length":17},{"cell":37,"length":26}],"fish":[33,26],"solution":[[9,10,11,18,25,32,31,38,45,46,39,40,47,48,41,34,33],[37,44,43,42,35,28,29,30,23,22,15,14,7,0,1,2,3,4,5,6,13,12,19,20,27,26]]},{"size":8,"kind":"random","level":"custom","blocked":[32,40,41,13,12,2,26,43,44,19,45,60,61],"fishermen":[{"cell":53,"length":51}],"fish":[21],"solution":[[53,52,51,59,58,57,56,48,49,50,42,34,33,25,24,16,8,0,1,9,17,18,10,11,3,4,5,6,7,15,14,22,23,31,39,47,55,63,62,54,46,38,30,29,37,36,35,27,28,20,21]]},{"size":8,"kind":"random","level":"custom","blocked":[35,20,16,45,12,17,4,46,14],"fishermen":[{"cell":15,"length":26},{"cell":41,"length":29}],"fish":[49,47],"solution":[[15,7,6,5,13,21,29,28,27,19,11,3,2,1,0,8,9,10,18,26,34,42,43,51,50,49],[41,33,25,24,32,40,48,56,57,58,59,60,61,62,63,55,54,53,52,44,36,37,38,30,22,23,31,39,47]]},{"size":9,"kind":"random","level":"custom","blocked":[76,65,34,46,45,51,64,24,57,68,77,62,29,10,11],"fishermen":[{"cell":30,"length":66}],"fish":[61],"solution":[[30,21,20,19,28,37,36,27,18,9,0,1,2,3,12,13,4,5,14,15,6,7,8,17,16,25,26,35,44,53,52,43,42,33,32,23,22,31,40,41,50,49,48,39,38,47,56,55,54,63,72,73,74,75,66,67,58,59,60,69,78,79,80,71,70,61]]},{"size":9,"kind":"random","level":"custom","blocked":[38,13,12,60,59,24,25,64,55,43,44,0,1],"fishermen":[{"cell":50,"length":44},{"cell":47,"length":24}],"fish":[11,26],"solution":[[50,51,52,53,62,61,70,71,80,79,78,69,68,77,76,75,74,73,72,63,54,45,36,27,18,9,10,19,20,21,22,23,14,15,16,17,8,7,6,5,4,3,2,11],[47,46,37,28,29,30,39,48,57,56,65,66,67,58,49,40,31,32,41,42,33,34,35,26]]},{"size":10,"kind":"random","level":"custom","blocked":[0,14,54,45,78,79,69,48,42,61,60,63,27,73,26,92,93,94,86],"fishermen":[{"cell":84,"length":81}],"fish":[35],"solution":[[84,83,82,81,91,90,80,70,71,72,62,52,53,43,44,34,24,23,33,32,22,21,31,41,51,50,40,30,20,10,11,1,2,12,13,3,4,5,6,7,8,9,19,29,39,49,59,58,68,67,66,76,77,87,88,89,99,98,97,96,95,85,75,74,64,65,55,56,57,47,46,36,37,38,28,18,17,16,15,25,35]]},{"size":10,"kind":"random","level":"custom","blocked":[25,69,13,88,55,87,34,62,61,75,83,46,47,37,42,54,82,81],"fishermen":[{"cell":71,"length":41},{"cell":63,"length":41}],"fish":[19,18],"solution":[[71,72,73,74,84,85,86,76,77,78,79,89,99,98,97,96,95,94,93,92,91,90,80,70,60,50,40,30,20,10,0,1,2,3,4,5,6,7,8,9,19],[63,64,65,66,56,57,67,68,58,59,49,48,38,39,29,28,27,26,36,35,45,44,43,53,52,51,41,31,21,11,12,22,32,33,23,24,14,15,16,17,18]]},{"size":8,"kind":"random","level":"custom","blocked":[10,25,27,28,51,58,59],"fishermen":[{"cell":54,"length":27},{"cell":63,"length":30}],"fish":[22,42],"solution":[[54,62,61,60,52,53,45,46,38,30,29,37,36,44,43,35,34,26,18,19,11,12,20,21,13,14,22],[63,55,47,39,31,23,15,7,6,5,4,3,2,1,0,8,9,17,16,24,32,33,41,40,48,56,57,49,50,42]]}];
+ function chooseFishCount(config,random=Math.random){
+  const {size:n,minFish,maxFish}=config,plain=[],scarce=[];
+  for(let k=minFish;k<=maxFish;k++)(n*n>k*10?scarce:plain).push(k);
+  const pool=plain.length&&scarce.length?(random()<.2?scarce:plain):(plain.length?plain:scarce);
+  return pool[Math.floor(random()*pool.length)];
+ }
+ function verifyGeneration(p,{maxSteps=300000,timeout=500,preferred=null}={}){
+  if(p.fishermen.length<=4||waterTotal(p)/p.fishermen.length>8){const r=solveEdges(p,{maxSteps:Math.min(maxSteps,4000),timeout,preferred});if(r.solution&&!validate(p,r.solution).complete)throw Error('线路校验失败');return r;}
+  return solve(p,{maxSteps,timeout,maxRows:50000});
+ }
+ function scatteredQuality(p){
+  const n=p.size,total=n*n,blocks=new Set(p.blocked||[]);if(!blocks.size)return false;
+  const seen=new Set();for(const c of blocks){if(seen.has(c))continue;const todo=[c];let count=0;while(todo.length){const v=todo.pop();if(seen.has(v))continue;seen.add(v);count++;for(const q of [v-n,v+n,v-1,v+1])if(q>=0&&q<total&&adjacent(q,v,n)&&blocks.has(q)&&!seen.has(q))todo.push(q);}if(count>3)return false;}
+  const cap=Math.max(2,Math.ceil(blocks.size*.4));for(let k=0;k<n;k++)if([...blocks].filter(c=>Math.floor(c/n)===k).length>cap||[...blocks].filter(c=>c%n===k).length>cap)return false;
+  if(n>=5){let branches=0;for(let c=0;c<total;c++)if(!blocks.has(c)){const degree=[c-n,c+n,c-1,c+1].filter(q=>q>=0&&q<total&&adjacent(q,c,n)&&!blocks.has(q)).length;if(degree>=3)branches++;}if(branches<Math.ceil((total-blocks.size)*.25))return false;}
+  return true;
+ }
+ function minimizeReefs(p,solution){
+  const n=p.size;let current=p,paths=solution,changed=true;
+  while(changed&&current.blocked.length){changed=false;
+   outer:for(const c of current.blocked)for(let i=0;i<paths.length;i++)for(const front of [true,false]){
+    const route=paths[i];if(!adjacent(c,front?route[0]:route.at(-1),n))continue;
+    const nextPaths=paths.map(a=>a.slice());if(front)nextPaths[i].unshift(c);else nextPaths[i].push(c);
+    const next={size:n,kind:'random',level:'custom',blocked:current.blocked.filter(b=>b!==c),fishermen:nextPaths.map(a=>({cell:a[0],length:a.length})),fish:nextPaths.map(a=>a.at(-1))};
+    try{const r=verifyGeneration(next,{timeout:Infinity,maxSteps:3000,preferred:nextPaths});if(r.count===1){current=next;paths=r.solution;changed=true;break outer;}}catch(error){if(error.message!=='budget')throw error;}
+   }
   }
-  // At maximal fish density a fully occupied short-channel board needs no reefs.
-  const used=pieces.flat(),p={size:n,kind:'random',level:'custom',blocked:Array.from({length:total},(_,i)=>i).filter(c=>!used.includes(c)),fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};
-  const result=solve(p,{timeout:Infinity,maxSteps:500000,maxRows:50000});if(result.count!==1||!validate(p,result.solution).complete)throw Error('暂时无法生成此参数组合，请重试。');p.solution=result.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;
+  let detoured=true;while(detoured){detoured=false;const walls=new Set(current.blocked);
+   outer:for(let i=0;i<paths.length;i++)for(let j=0;j+1<paths[i].length;j++){const a=paths[i][j],b=paths[i][j+1];for(const c of [a-n,a+n,a-1,a+1])if(c>=0&&c<n*n&&walls.has(c)&&adjacent(a,c,n))for(const d of [b-n,b+n,b-1,b+1])if(d>=0&&d<n*n&&walls.has(d)&&adjacent(b,d,n)&&adjacent(c,d,n)){
+    const nextPaths=paths.map(a=>a.slice());nextPaths[i].splice(j+1,0,c,d);const next={size:n,kind:'random',level:'custom',blocked:current.blocked.filter(q=>q!==c&&q!==d),fishermen:nextPaths.map(a=>({cell:a[0],length:a.length})),fish:nextPaths.map(a=>a.at(-1))};try{const r=verifyGeneration(next,{timeout:Infinity,maxSteps:3000,preferred:nextPaths});if(r.count===1){current=next;paths=r.solution;detoured=true;break outer;}}catch(error){if(error.message!=='budget')throw error;}
+   }}
+  }
+  current.solution=paths;return current;
+ }
+ function generateObstacles(config,{random=Math.random,numbered=false,timeout=6000}={}){
+  const parsed=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish)),{size:n}=parsed,total=n*n,count=chooseFishCount(parsed,random),rand=m=>Math.floor(random()*m),deadline=numbered?Infinity:Date.now()+timeout;
+  const scarce=total>count*10,referencePool=scatteredReferences.filter(p=>p.size===n&&p.fish.length===count).sort((a,b)=>a.blocked.length-b.blocked.length),reference=referencePool[0],maxBlocks=Math.min(total-count*2,Math.max(1,Math.floor(total*(scarce?(count===1&&n>=8?.32:n<=6?.18:n===8?.2:.25):.12))),reference?reference.blocked.length:total);
+  const near=Array.from({length:total},(_,c)=>[c-n,c+n,c-1,c+1].filter(q=>q>=0&&q<total&&adjacent(c,q,n)));
+  if(maxBlocks<1)return generateConfigured(parsed,{random,numbered,maxAttempts:48});
+  const attempts=reference?40:n>=8&&scarce?900:120;
+  for(let attempt=0;attempt<attempts&&Date.now()<deadline;attempt++){
+   let route=Array.from({length:total},(_,i)=>Math.floor(i/n)*n+(Math.floor(i/n)%2?n-1-i%n:i%n));
+   for(let k=0;k<total*6;k++){if(rand(2))route.reverse();const j=route.indexOf(near[route[0]][rand(near[route[0]].length)]);if(j>1)route=route.slice(0,j).reverse().concat(route.slice(j));}
+   const lengths=Array(count).fill(2);for(let k=count*2;k<total;k++)lengths[rand(count)]++;
+   let at=0;const pieces=lengths.map(l=>{const a=route.slice(at,at+l);at+=l;return a;}),blocked=[];
+   const target=Math.min(maxBlocks,Math.max(1,Math.ceil(maxBlocks*Math.min(1,.25+attempt/100))));
+   for(let z=0;z<target;z++){let found=false;for(let tries=0;tries<60&&!found;tries++){
+    const a=pieces[rand(count)];if(a.length<=2)continue;if(rand(2))a.reverse();const j=a.indexOf(near[a[0]][rand(near[a[0]].length)]);if(j>1)a.splice(0,j,...a.slice(0,j).reverse());
+    const c=a[0],set=new Set([...blocked,c]),todo=[c],seen=new Set();while(todo.length){const v=todo.pop();if(seen.has(v))continue;seen.add(v);for(const q of near[v])if(set.has(q))todo.push(q);}if(seen.size>3)continue;
+    blocked.push(a.shift());found=true;
+   }if(!found)break;}
+   if(!blocked.length)continue;
+   const p={size:n,kind:'random',level:'custom',blocked,fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};
+   if(!scatteredQuality(p))continue;
+   try{const r=verifyGeneration(p,{timeout:numbered?Infinity:Math.min(100,deadline-Date.now()),maxSteps:3000,preferred:pieces});if(r.count!==1)continue;const next=minimizeReefs(p,r.solution);if(next.blocked.length&&!scatteredQuality(next))continue;if(random()<.35)next.fishermen[rand(count)].length=null;return next;}catch(error){if(error.message!=='budget')throw error;}
+  }
+  if(reference){
+   const turn=rand(8),cell=c=>{let r=Math.floor(c/n),s=c%n;if(turn>=4)s=n-1-s;for(let k=0;k<turn%4;k++)[r,s]=[s,n-1-r];return r*n+s;};
+   let paths=reference.solution.map(a=>a.map(cell));const original=paths.map(a=>a.slice());for(const route of paths)if(rand(2))route.reverse();
+   let p={size:n,kind:'random',level:'custom',blocked:reference.blocked.map(cell),fishermen:paths.map(a=>({cell:a[0],length:a.length})),fish:paths.map(a=>a.at(-1))};let r=verifyGeneration(p,{timeout:Infinity,maxSteps:4000,preferred:paths});
+   if(r.count!==1){paths=original;p={...p,fishermen:paths.map(a=>({cell:a[0],length:a.length})),fish:paths.map(a=>a.at(-1))};r=verifyGeneration(p,{timeout:Infinity,maxSteps:4000,preferred:paths});}
+   if(r.count===1&&scatteredQuality(p)){p.solution=r.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;}
+  }
+  throw Error('暂未找到障碍少且分散的合格题目，请重新出题或调整鱼的数量。');
  }
  function generateAdaptive(config,options={}){
-  try{return generateConfigured(config,{...options,maxAttempts:2,stepBudget:60000});}catch(error){if(!/此参数组合/.test(error.message))throw error;return generateObstacles(config,options);}
+  const parsed=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish)),scarce=parsed.size**2>parsed.maxFish*10;
+  try{return generateConfigured(parsed,{...options,maxAttempts:scarce?80:32,stepBudget:200000});}
+  catch(error){if(!/此参数组合/.test(error.message))throw error;if(!scarce)throw Error('普通盘面暂未生成，请重新出题；本次不会强行加入障碍。');return generateObstacles(parsed,options);}
  }
 
- return {example,adjacent,validate,solve,generate,generateConfigured,generateAdaptive,generateObstacles,parseConfig,sharedFishingBoard,waterTotal};
+ return {example,adjacent,validate,solve,generate,generateConfigured,generateAdaptive,generateObstacles,parseConfig,sharedFishingBoard,waterTotal,solveEdges,scatteredQuality,chooseFishCount};
 }
 </script>
 <script>
@@ -412,7 +493,7 @@ function parseFishingChallenge(query) {
   return {level, clues, params: new URLSearchParams({v: '1', level, board: encodeClues(clues)})};
 }
  const labels={easy:'入门',normal:'标准',hard:'进阶',ranked:'挑战复盘',custom:'练习'},notes={easy:'5 × 5 棋盘 · 短线入门',normal:'7 × 7 棋盘 · 数字渔夫',hard:'9 × 9 棋盘 · 可能出现“？”'};
- let practiceConfig=E.parseConfig(6,'随机');
+ let practiceConfig=E.parseConfig(6,'随机'),fishMixCursor=0;
  let state,history=[],gesture=null,cursor=null,keyboardMode=false,worker=null,workerTimer=null,level='normal',toastTimer;
  const color=i=>{
   if(i<palette.length)return palette[i];
@@ -545,7 +626,7 @@ function parseFishingChallenge(query) {
  function rules(){modal('钓鱼的规则',`<p>每一位渔夫，都在等待属于自己的一条鱼。</p><ol><li>数字代表渔夫。从每位渔夫出发，沿格子中心上下左右前进，最终连接一条鱼；允许转弯，不允许斜走或分叉。</li><li>数字表示钓线经过的格数，<strong>包含渔夫格和鱼格</strong>。“？”可以表示任意长度。</li><li>每位渔夫恰好连接一条鱼，每条鱼只连接一位渔夫。不能穿过其他渔夫，钓到鱼后不能继续前进。</li><li>线路不能交叉、重复或共用格点；位于相邻格中的不同线路可以并行。</li><li>所有可通行的水域格都要被钓线经过一次。礁石、珊瑚和水草障碍不能起线、不能通过，也不计入覆盖格数。全部水域覆盖且连接正确，即可通关。</li></ol><h3>看一个完整例子</h3><p>下面是 7 × 7 例题，以及它唯一的完整解答。相同颜色属于同一条钓线。</p><div class="tutorial-grid"><figure><figcaption>例题 · 先观察渔夫和鱼</figcaption><div class="answer-board" role="img" aria-label="7乘7教学例题，9位渔夫和9条鱼">${boardSvg(E.example,E.example.fishermen.map(f=>[f.cell]),{answer:true})}</div></figure><figure><figcaption>解答 · 9 条钓线铺满 49 格</figcaption><div class="answer-board" role="img" aria-label="教学例题的唯一完整解答">${boardSvg(E.example,E.example.solution,{answer:true})}</div></figure></div><div class="tutorial-explanation"><p><strong>如何数格：</strong>数字 2 直接连到上方的鱼：渔夫格 + 鱼格，恰好是 2 格。</p><p><strong>如何转弯：</strong>最上方的数字 6 向左两格、向下一格、向左一格，再向上一格到鱼；加上自身格，一共 6 格。</p><p><strong>如何完成：</strong>每位渔夫连接一条鱼，全部 49 格各经过一次，没有重叠和遗漏。</p></div><p><strong>操作：</strong>从任意格、鱼或数字开始拖动，也可逐格点击；从线段端点续画，连到另一端点时自动合并。沿已有线边开始拖动可擦除，切断后保留两侧线段。一次拖动可整体撤销。键盘可用方向键移动光标、回车选格、Ctrl / ⌘ + Z 撤销。</p><p>左上角设置可以配置盘面大小和鱼的数量；默认为 6×6、随机鱼数。保存设置后点击出题按钮生成。两种模式、任意大小都可能出现“？”。右上角灯泡用于查看当前随机题答案，确认后才会标记本局已使用答案；阅读这里的教学例题不影响当前游戏。排行榜内可切换挑战模式；进入模式后点击“随机新题”才出题。挑战不要求登录，通关后计时停止，只有上传排行榜时需要登录。首次打开、登录与切换模式都不自动加载盘面。</p>`,{wide:true});}
  $('rules').onclick=rules;
  function settings(){if(rankedMode){toast('请在排行榜选择挑战规格，退出挑战后可配置练习题。');return;}
-  modal('题目设置',`<div class="setting-row"><div><label for="settingsSize">盘面大小</label><div class="setting-description">2–10 的整数，默认为 6。</div></div><input id="settingsSize" type="number" min="2" max="10" step="1"></div><div class="setting-row"><div><label for="settingsFish">鱼的数量</label><div class="setting-description">输入“随机”、整数或范围，例如 2-6。</div></div><input id="settingsFish" type="text" placeholder="随机"></div><p id="settingsError" role="status"></p><p>设置仅用于下一题。难以出题时会自动加入礁石、珊瑚等障碍，保留盘面大小与鱼数限制。两种模式、任意大小都可能出现“？”。</p><div class="dialog-actions"><button class="secondary" id="cancelSettings">取消</button><button class="primary" id="saveSettings">保存设置</button></div>`);
+  modal('题目设置',`<div class="setting-row"><div><label for="settingsSize">盘面大小</label><div class="setting-description">2–10 的整数，默认为 6。</div></div><input id="settingsSize" type="number" min="2" max="10" step="1"></div><div class="setting-row"><div><label for="settingsFish">鱼的数量</label><div class="setting-description">输入“随机”、整数或范围，例如 2-6。</div></div><input id="settingsFish" type="text" placeholder="随机"></div><p id="settingsError" role="status"></p><p>设置仅用于下一题。普通题优先不加障碍；仅在鱼很少且难以出题时尝试少量、分散的礁石或珊瑚。两种模式、任意大小都可能出现“？”。</p><div class="dialog-actions"><button class="secondary" id="cancelSettings">取消</button><button class="primary" id="saveSettings">保存设置</button></div>`);
   $('settingsSize').value=practiceConfig.size;$('settingsFish').value=practiceConfig.fishText;
   $('cancelSettings').onclick=()=>$('modal').close();$('saveSettings').onclick=()=>{try{practiceConfig=E.parseConfig($('settingsSize').value,$('settingsFish').value);save();render();$('modal').close();toast('已保存下一题参数，点击出题按钮开始。');}catch(error){$('settingsError').textContent=error.message;}};
  }
@@ -605,22 +686,27 @@ function parseFishingChallenge(query) {
    toast('当前浏览器无法生成新题。');
   }
  }
- async function loadPracticePuzzle(id,config,legacyLevel) {
+ async function loadPracticePuzzle(id,config,legacyLevel,onGenerated) {
   if(rankedMode){toast('挑战模式只能随机出题，通关后才显示编号。');return;}
   if(/^R[A-F0-9]{5}$/.test(id)){
    try{const data=await api('resolve',{code:id});fresh(data.puzzle);return;}catch(error){if(error.message!=='NOT_FOUND'){toast(errorText(error));return;}}
   }
   solveFishingChallenge({id, level:legacyLevel||level,config:config===false?undefined:config||practiceIdConfig(id)||practiceConfig}, next => {
    if (challengeQuery) switchChallenge(fishingParams(next));
-   fresh(next);
+   fresh(next);if(onGenerated)onGenerated();
    toast(next.blocked?.length?'新题已就绪，已加入 '+next.blocked.length+' 格海底障碍。':'新题已就绪。');
   });
  }
  function practiceIdConfig(id){if(!/^[PQ][A-Z0-9]{5}$/.test(id))return null;const value=parseInt(id.slice(1,3),36),size=Math.floor(value/51),count=value%51;try{return E.parseConfig(size,String(count));}catch{return null;}}
- function randomPracticeId(){const count=practiceConfig.minFish+Math.floor(Math.random()*(practiceConfig.maxFish-practiceConfig.minFish+1));return 'Q'+(practiceConfig.size*51+count).toString(36).toUpperCase().padStart(2,'0')+randomPuzzleSeed().slice(-3);}
+ function randomPracticeId(consume=true){
+ const plain=[],scarce=[];for(let k=practiceConfig.minFish;k<=practiceConfig.maxFish;k++)(practiceConfig.size**2>k*10?scarce:plain).push(k);
+ let pool=plain.length?plain:scarce;if(plain.length&&scarce.length){let slot=fishMixCursor;try{const saved=localStorage.getItem('fishing.fishMix.v1');if(saved!==null)slot=Number(saved)||0;}catch{}if(slot===4)pool=scarce;if(consume)advanceFishMix();}
+ const count=pool[Math.floor(Math.random()*pool.length)];return 'Q'+(practiceConfig.size*51+count).toString(36).toUpperCase().padStart(2,'0')+randomPuzzleSeed().slice(-3);}
  function confirmPracticeReplace(onDone){if(!state.puzzle||state.won){onDone();return;}modal('放弃本题？','<p>当前题目尚未完成，继续将放弃本题及当前进度。</p><div class="dialog-actions"><button class="secondary" id="keepPractice">继续作答</button><button class="primary" id="abandonPractice">确认放弃</button></div>');$('keepPractice').onclick=()=>$('modal').close();$('abandonPractice').onclick=()=>{$('modal').close();onDone();};}
- function startNumberedFishing(id,config){if(rankedMode)return;confirmPracticeReplace(()=>{cancelGeneration();emptyGame();loadPracticePuzzle(id,config);});}
- function newGame() { if(rankedMode){newRankedPuzzle();return;}startNumberedFishing(randomPracticeId()); }
+ function advanceFishMix(){let slot=fishMixCursor;try{const saved=localStorage.getItem('fishing.fishMix.v1');if(saved!==null)slot=Number(saved)||0;}catch{}fishMixCursor=(slot+1)%5;try{localStorage.setItem('fishing.fishMix.v1',String(fishMixCursor));}catch{}}
+ function replacePractice(id,config,onGenerated){cancelGeneration();emptyGame();loadPracticePuzzle(id,config,undefined,onGenerated);}
+ function startNumberedFishing(id,config){if(rankedMode)return;confirmPracticeReplace(()=>replacePractice(id,config));}
+ function newGame() { if(rankedMode){newRankedPuzzle();return;}confirmPracticeReplace(()=>{const hasPlain=practiceConfig.size**2<=practiceConfig.maxFish*10,hasScarce=practiceConfig.size**2>practiceConfig.minFish*10;replacePractice(randomPracticeId(false),undefined,hasPlain&&hasScarce?advanceFishMix:undefined);}); }
  $('newGame').onclick = newGame;
  $('specify').onclick = () => {if(rankedMode)return;const query=new URLSearchParams(window.location.search||'');const task=parseFishingChallenge(query);if(task){confirmPracticeReplace(()=>{cancelGeneration();emptyGame();if(task.clues)solveFishingChallenge(task,next=>fresh(next));else loadPracticePuzzle(task.id,task.config||false,task.level);});return;}numberDialog(normalizePuzzleSeed(query.get('id')||'')||state.puzzle?.id,startNumberedFishing);};
  $('closeSeed').onclick = () => $('seedDialog').close();
