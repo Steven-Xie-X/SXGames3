@@ -107,6 +107,7 @@ function fishingEngine() {
  const example={size:7,kind:'example',level:'normal',fishermen:[{cell:3,length:6},{cell:13,length:5},{cell:16,length:2},{cell:18,length:5},{cell:30,length:4},{cell:32,length:3},{cell:41,length:7},{cell:42,length:8},{cell:44,length:9}],fish:[0,4,6,9,15,23,25,34,45],solution:[[3,2,1,8,7,0],[13,20,27,26,25],[16,9],[18,19,12,5,6],[30,29,22,23],[32,33,34],[41,48,47,40,39,46,45],[42,43,36,35,28,21,14,15],[44,37,38,31,24,17,10,11,4]]};
  const adjacent=(a,b,n)=>Math.abs(Math.floor(a/n)-Math.floor(b/n))+Math.abs(a%n-b%n)===1;
  function validate(p,paths) {
+  const blocked=blockedSet(p);if(!blocked)return {ok:false,complete:false,errors:['障碍格不正确或与鱼、渔夫重叠'],covered:0,connected:0};
   const errors=[],occupied=new Set(),fish=new Set(p.fish),starts=new Set(p.fishermen.map(f=>f.cell));let connected=0;
   if(!Array.isArray(paths)||paths.length!==p.fishermen.length)return {ok:false,complete:false,errors:['线路数量不正确'],covered:0,connected:0};
   paths.forEach((path,i)=>{
@@ -116,6 +117,7 @@ function fishingEngine() {
    for(let j=0;j<path.length;j++) {
     const c=path[j];
     if(!Number.isInteger(c)||c<0||c>=p.size*p.size){errors.push('线路超出棋盘');continue;}
+    if(blocked.has(c))errors.push('钓线不能经过礁石或珊瑚');
     if(occupied.has(c))errors.push('线路不能重复或共用格子');occupied.add(c);
     if(j&&starts.has(c))errors.push('不能经过其他渔夫');
     if(j&&!adjacent(path[j-1],c,p.size))errors.push('只能上下左右连接相邻格');
@@ -126,15 +128,17 @@ function fishingEngine() {
     else connected++;
    }
   });
-  return {ok:!errors.length,complete:!errors.length&&connected===p.fishermen.length&&occupied.size===p.size*p.size,errors,covered:occupied.size,connected};
+  return {ok:!errors.length,complete:!errors.length&&connected===p.fishermen.length&&occupied.size===waterTotal(p),errors,covered:occupied.size,connected};
  }
  function solve(p,{limit=2,timeout=500,maxRows=50000,maxSteps=Infinity}={}) {
   const deadline=Date.now()+timeout,n=p.size,total=n*n,bits=Array.from({length:total},(_,i)=>1n<<BigInt(i));
+  const blocked=blockedSet(p);if(!blocked)return {count:0,solution:null,rows:0};
+  const blockedMask=[...blocked].reduce((mask,c)=>mask|bits[c],0n);
   const full=(1n<<BigInt(total))-1n,starts=new Set(p.fishermen.map(f=>f.cell)),fish=new Set(p.fish);
-  const neighbors=bits.map((_,v)=>[v-n,v+n,v-1,v+1].filter(q=>q>=0&&q<total&&adjacent(v,q,n)));
+  const neighbors=bits.map((_,v)=>[v-n,v+n,v-1,v+1].filter(q=>q>=0&&q<total&&!blocked.has(q)&&adjacent(v,q,n)));
   const rows=[],byCell=bits.map(()=>[]),solutions=[];let ticks=0;
   const guard=()=>{if(++ticks>maxSteps||((ticks&255)===0&&Date.now()>deadline))throw Error('budget');};
-  const unknown=p.fishermen.filter(f=>f.length===null).length,remaining=total-p.fishermen.reduce((s,f)=>s+(f.length||0),0);
+  const unknown=p.fishermen.filter(f=>f.length===null).length,remaining=waterTotal(p)-p.fishermen.reduce((s,f)=>s+(f.length||0),0);
   for(let fi=0;fi<p.fishermen.length;fi++) {
    const original=p.fishermen[fi],f=original.length===null&&unknown===1?{...original,length:remaining}:original,max=f.length===null?remaining-2*(unknown-1):f.length,path=[f.cell];
    function walk(v,mask) {
@@ -164,7 +168,7 @@ function fishingEngine() {
    }
    for(const ri of best){chosen.push(ri);search(mask|rows[ri].mask,chosen);chosen.pop();if(solutions.length>=limit)return;}
   }
-  search(0n,[]);if(Date.now()>deadline)throw Error('budget');
+  search(blockedMask,[]);if(Date.now()>deadline)throw Error('budget');
   return {count:solutions.length,solution:solutions[0]||null,rows:rows.length};
  }
  function generate(level,{timeout=4700,random=Math.random,numbered=false}={}) {
@@ -213,11 +217,11 @@ function fishingEngine() {
   else{const m=text.match(/^(\d+)\s*(?:[-–－]\s*(\d+))?$/);if(!m)throw Error('鱼的数量请输入“随机”、整数或范围，例如 2-6。');minFish=Number(m[1]);maxFish=Number(m[2]||m[1]);if(minFish<1||maxFish<minFish||maxFish>max)throw Error('鱼的数量须在 1–'+max+' 之间，范围下限不能超过上限。');}
   return {size:n,minFish,maxFish,fishText:text||'随机'};
  }
- function generateConfigured(config,{random=Math.random,timeout=12000,numbered=false}={}){
+ function generateConfigured(config,{random=Math.random,timeout=12000,numbered=false,maxAttempts=160}={}){
   const {size:n,minFish,maxFish}=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish));
   const rand=m=>Math.floor(random()*m),deadline=numbered?Infinity:Date.now()+timeout,total=n*n;
   const neighbors=Array.from({length:total},(_,v)=>[v-n,v+n,v-1,v+1].filter(q=>q>=0&&q<total&&adjacent(v,q,n)));
-  for(let attempt=0;attempt<160&&Date.now()<deadline;attempt++){
+  for(let attempt=0;attempt<maxAttempts&&Date.now()<deadline;attempt++){
    let route=Array.from({length:total},(_,i)=>Math.floor(i/n)*n+(Math.floor(i/n)%2?n-1-i%n:i%n));
    for(let k=0;k<total*12;k++){if(rand(2))route.reverse();const near=neighbors[route[0]],j=route.indexOf(near[rand(near.length)]);if(j>1)route=route.slice(0,j).reverse().concat(route.slice(j));}
    const count=minFish+rand(maxFish-minFish+1),lengths=Array(count).fill(2);for(let j=count*2;j<total;j++)lengths[rand(count)]++;
@@ -232,7 +236,43 @@ function fishingEngine() {
   throw Error('此参数组合暂未找到合适题目，请重试或增加鱼的数量。');
  }
 
- return {example,adjacent,validate,solve,generate,generateConfigured,parseConfig,sharedFishingBoard};
+ function waterTotal(p){return p.size*p.size-(p.blocked?.length||0);}
+ function blockedSet(p){
+  const cells=p.blocked??[];if(!Array.isArray(cells)||cells.some(c=>!Number.isInteger(c)||c<0||c>=p.size*p.size)||new Set(cells).size!==cells.length)return null;
+  const blocked=new Set(cells);if(p.fish.some(c=>blocked.has(c))||p.fishermen.some(f=>blocked.has(f.cell)))return null;return blocked;
+ }
+ function generateObstacles(config,{random=Math.random,timeout=5000,numbered=false}={}){
+  const parsed=parseConfig(config.size,config.fishText??(config.minFish===config.maxFish?String(config.minFish):config.minFish+'-'+config.maxFish)),{size:n,minFish,maxFish}=parsed,total=n*n,rand=m=>Math.floor(random()*m),count=minFish+rand(maxFish-minFish+1),deadline=numbered?Infinity:Date.now()+timeout;
+  const neighbors=Array.from({length:total},(_,v)=>[v-n,v+n,v-1,v+1].filter(q=>q>=0&&q<total&&adjacent(v,q,n)));
+  const build=(pieces)=>{const used=new Set(pieces.flat()),p={size:n,kind:'random',level:'custom',blocked:Array.from({length:total},(_,i)=>i).filter(c=>!used.has(c)),fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};if(!p.blocked.length)return null;
+   try{const result=solve(p,{timeout:numbered?Infinity:Math.max(1,Math.min(180,deadline-Date.now())),maxSteps:100000,maxRows:30000});if(result.count!==1)return null;p.solution=result.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;}catch(error){if(error.message!=='budget')throw error;return null;}
+  };
+  // First try small, irregular reefs; each retained piece remains connected.
+  for(let attempt=0;attempt<16&&Date.now()<deadline;attempt++){
+   const obstacles=Math.min(total-count*2,Math.max(1,Math.floor(total*(.08+.08*Math.floor(attempt/4)))));if(obstacles<1)break;
+   let route=Array.from({length:total},(_,i)=>Math.floor(i/n)*n+(Math.floor(i/n)%2?n-1-i%n:i%n));for(let k=0;k<total*8;k++){if(rand(2))route.reverse();const near=neighbors[route[0]],j=route.indexOf(near[rand(near.length)]);if(j>1)route=route.slice(0,j).reverse().concat(route.slice(j));}
+   const lengths=Array(count).fill(2),gaps=Array(count+1).fill(0);for(let j=count*2;j<total-obstacles;j++)lengths[rand(count)]++;for(let j=0;j<obstacles;j++)gaps[rand(gaps.length)]++;
+   let at=gaps[0];const pieces=lengths.map((l,i)=>{const a=route.slice(at,at+l);at+=l+gaps[i+1];return rand(2)?a:a.reverse();});const p=build(pieces);if(p)return p;
+  }
+  // A winding water corridor guarantees an answer even with very few fish.
+  const route=[];for(let r=0;r<n;r+=2){const forward=(r/2)%2===0;for(let k=0;k<n;k++)route.push(r*n+(forward?k:n-1-k));if(r+2<n)route.push((r+1)*n+(forward?n-1:0));}
+  if(n%2===0)route.push((n-1)*n+route.at(-1)%n);
+  const turn=rand(8),cell=c=>{let r=Math.floor(c/n),s=c%n;if(turn>=4)s=n-1-s;for(let k=0;k<turn%4;k++)[r,s]=[s,n-1-r];return r*n+s;};
+  let pieces;
+  if(count*2<=route.length){const lengths=Array(count).fill(2);for(let j=count*2;j<route.length;j++)lengths[rand(count)]++;let at=0;pieces=lengths.map(l=>{const a=route.slice(at,at+l).map(cell);at+=l;return rand(2)?a:a.reverse();});}
+  else{ // Dense fish configurations use forced short channels.
+   pieces=[];for(let r=0;r<n&&pieces.length<count;r++)for(let c=0;c+1<n&&pieces.length<count;c+=2)pieces.push([r*n+c,r*n+c+1].map(cell));
+   if(n%2)for(let r=0;r+1<n&&pieces.length<count;r+=2)pieces.push([r*n+n-1,(r+1)*n+n-1].map(cell));
+  }
+  // At maximal fish density a fully occupied short-channel board needs no reefs.
+  const used=pieces.flat(),p={size:n,kind:'random',level:'custom',blocked:Array.from({length:total},(_,i)=>i).filter(c=>!used.includes(c)),fishermen:pieces.map(a=>({cell:a[0],length:a.length})),fish:pieces.map(a=>a.at(-1))};
+  const result=solve(p,{timeout:Infinity,maxSteps:500000,maxRows:50000});if(result.count!==1||!validate(p,result.solution).complete)throw Error('暂时无法生成此参数组合，请重试。');p.solution=result.solution;if(random()<.35)p.fishermen[rand(count)].length=null;return p;
+ }
+ function generateAdaptive(config,options={}){
+  try{return generateConfigured(config,{...options,maxAttempts:8});}catch(error){if(!/此参数组合/.test(error.message))throw error;return generateObstacles(config,options);}
+ }
+
+ return {example,adjacent,validate,solve,generate,generateConfigured,generateAdaptive,generateObstacles,parseConfig,sharedFishingBoard,waterTotal};
 }
 </script>
 <script>
@@ -354,13 +394,13 @@ function numberDialog(current, start) {
   };
 }
 function fishingParams(puzzle) {
-  const data = puzzle.seedVersion===2?{v:'2',size:String(puzzle.size),fish:puzzle.generationConfig?.fishText||String(puzzle.fish.length)}:{v:'1',level:puzzle.level};
-  if (puzzle.id && [1,2].includes(puzzle.seedVersion)) data.id = puzzle.id;
+  const data = [2,3].includes(puzzle.seedVersion)?{v:String(puzzle.seedVersion),size:String(puzzle.size),fish:puzzle.generationConfig?.fishText||String(puzzle.fish.length)}:{v:'1',level:puzzle.level};
+  if (puzzle.id && [1,2,3].includes(puzzle.seedVersion)) data.id = puzzle.id;
   else data.board = encodeClues([puzzle.fishermen.map(f => [f.cell, f.length]), puzzle.fish]);
   return new URLSearchParams(data);
 }
 function parseFishingChallenge(query) {
-  if(query.get('v')==='2'){try{const id=normalizePuzzleSeed(query.get('id')),config=E.parseConfig(query.get('size'),query.get('fish'));return id?{id,config}:null;}catch{return null;}}
+  if(['2','3'].includes(query.get('v'))){try{const id=normalizePuzzleSeed(query.get('id')),config=E.parseConfig(query.get('size'),query.get('fish'));return id?{id,config,generatorVersion:Number(query.get('v'))}:null;}catch{return null;}}
   const level = query.get('level');
   if (query.get('v') !== '1' || !Object.hasOwn(labels, level) || query.has('id') === query.has('board')) return null;
   if (query.has('id')) {
@@ -398,11 +438,18 @@ function parseFishingChallenge(query) {
   }catch{if(!expected)emptyGame();return false;}
  }
  function fishIcon(cx,cy,c,connected){return `<g transform="translate(${cx} ${cy})" aria-hidden="true"><path d="M8 0 21-11v22Z" fill="${c}" opacity=".68"/><ellipse cx="-2" cy="0" rx="17" ry="12" fill="${connected?c:'#85bcb9'}"/><path d="M-8-9C-1-15 6-14 8-8M-5 9 3 14 8 8" fill="${c}" opacity=".65"/><path d="M-9-8Q-15 0-9 8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5"/><circle cx="-11" cy="-2" r="2.1" fill="#fff"/><circle cx="-11.4" cy="-2" r="1.1" fill="#19484b"/>${connected?'<path d="m-4 1 3 3 6-6" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>':''}</g>`;}
+ function reefIcon(cx,cy,cell){
+  const kind=['reef','coral','seagrass'][cell%3];
+  const art=kind==='reef'?'<ellipse cx="0" cy="17" rx="23" ry="6" fill="#aec5bd"/><path d="m-23 12 6-19 12-9 16 6 12 20-7 8h-29Z" fill="#748d87"/><path d="m-17-7 12-9 16 6-12 5Z" fill="#a8bbb0"/><path d="m-23 12 17 2 5-19-16-2M-6 14l22-1" stroke="#5b7770" stroke-width="2" fill="none"/><circle cx="17" cy="-16" r="3" fill="#b0c8bf"/>':kind==='coral'?'<ellipse cx="0" cy="19" rx="22" ry="5" fill="#bacdc4"/><path d="M-5 18V-9M-5 6l-13-10v-9M-5-1 7-11v-9M-5 13l17-8V-4M12 4l10-7v-9" stroke="#bd816e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="m-13 19 10-7 13 7" fill="#8a9c8a"/><circle cx="20" cy="-21" r="2" fill="#c4dbd0"/>':'<ellipse cx="0" cy="19" rx="23" ry="5" fill="#bdcfc0"/><path d="M-10 18C-24 2-3-6-15-23M0 19C15 4-12-3 0-24M9 19C25 2 6-7 19-20" stroke="#689889" stroke-width="6" stroke-linecap="round" fill="none"/><path d="m-19 19 7-8 12 8 9-6 12 7" fill="#9aa990"/>';
+  return `<g data-obstacle="${kind}" data-cell="${cell}"><rect x="${cx-31}" y="${cy-31}" width="62" height="62" fill="#e2ece6"/><g transform="translate(${cx} ${cy})">${art}</g></g>`;
+ }
+
  function boardSvg(p,paths,{answer=false}={}) {
   const n=p.size,size=n*64,cent=c=>[(c%n)*64+32,Math.floor(c/n)*64+32],owners=new Map();paths.forEach((a,i)=>a.forEach(c=>owners.set(c,i)));
   let svg=`<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="${size}" height="${size}" fill="#fafdFA"/>`;
   if(!answer&&state.selected!==null)for(const c of (components().find(a=>a.includes(state.activeCell))||paths[state.selected])){const [x,y]=cent(c);svg+=`<rect x="${x-32}" y="${y-32}" width="64" height="64" fill="${tint(state.selected)}"/>`;}
   for(let i=0;i<=n;i++)svg+=`<path d="M${i*64} 0V${size}M0 ${i*64}H${size}" stroke="#c8dcd5" stroke-width="${i===0||i===n?2:1}"/>`;
+  for(const c of p.blocked||[]){const [x,y]=cent(c);svg+=reefIcon(x,y,c);}
   paths.forEach((path,i)=>{if(path.length>1)svg+=`<polyline points="${path.map(c=>cent(c).join(',')).join(' ')}" fill="none" stroke="${color(i)}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="${answer||state.selected===i?1:.8}"/>`;});
   if(!answer)for(const route of components().filter(a=>!p.fishermen.some(f=>a.includes(f.cell))))svg+=`<polyline points="${route.map(c=>cent(c).join(',')).join(' ')}" fill="none" stroke="#789d9a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
   if(!answer&&state.activeCell!==null&&state.activeCell!==undefined){const [x,y]=cent(state.activeCell);svg+=`<circle cx="${x}" cy="${y}" r="11" stroke="#285c5c" stroke-width="2" fill="none"/>`;}
@@ -426,10 +473,10 @@ function parseFishingChallenge(query) {
    return;
   }
   syncPaths();const r=drawingResult(),i=state.selected,path=state.paths[i],f=p.fishermen[i],done=p.fish.includes(path.at(-1));
-  $('board').innerHTML=boardSvg(p,state.paths);$('board').setAttribute('aria-label',`${p.size}乘${p.size}钓鱼棋盘。已钓到${r.connected}条鱼，共${p.fish.length}条。方向键移动光标，回车选格。`);
+  $('board').innerHTML=boardSvg(p,state.paths);$('board').setAttribute('aria-label',`${p.size}乘${p.size}钓鱼棋盘。已钓到${r.connected}条鱼，共${p.fish.length}条。${p.blocked?.length?'含 '+p.blocked.length+' 格礁石、珊瑚等障碍，钓线不能通过。':''}方向键移动光标，回车选格。`);
   $('puzzleTitle').textContent=(rankedMode?'挑战 · '+p.size+'×'+p.size:labels[p.level]+' · 钓鱼盘面')+(p.id&&(!rankedMode||['solved','completed'].includes(rankedRun.status))?' · 编号 '+p.id:'');$('statusTag').textContent=state.revealed?'已查看答案':state.won?'全部钓到了！':'';
-  $('fishCount').textContent=r.connected+' / '+p.fish.length;$('coverage').textContent=r.covered+' / '+p.size*p.size;$('progressFill').style.width=r.covered/(p.size*p.size)*100+'%';
-  if(!keyboardMode)$('boardNote').textContent='任意格起线，端点相连自动合并；沿已有线拖动可擦除。';
+  $('fishCount').textContent=r.connected+' / '+p.fish.length;$('coverage').textContent=r.covered+' / '+E.waterTotal(p);$('progressFill').style.width=r.covered/E.waterTotal(p)*100+'%';
+  if(!keyboardMode)$('boardNote').textContent=p.blocked?.length?'含 '+p.blocked.length+' 格礁石、珊瑚等障碍，钓线不能通过；仅需覆盖 '+E.waterTotal(p)+' 格水域。':'任意格起线，端点相连自动合并；沿已有线拖动可擦除。';
   $('selection').innerHTML=`<div class="selection"><div class="number-token" style="--color:${color(i)};--tint:${tint(i)}">${f.length??'?'}</div><div><div class="selection-title">${done?'已钓到一条鱼':'第 '+(i+1)+' 位渔夫'}</div><div class="selection-sub">已连 ${path.length} 格 / ${f.length===null?'不限长度':f.length+' 格'}</div></div></div><div class="length-track"><i style="background:${color(i)};width:${f.length===null?(done?100:Math.min(90,path.length*8)):path.length/f.length*100}%"></i></div><p class="selection-hint">${done?'从端点续画，沿已有线拖动可擦除。':f.length===null?'“？”可以使用任意长度的钓线。':'还需 '+(f.length-path.length)+' 格，终点要落在鱼上。'}</p>`;
   const loose=components().find(a=>a.includes(state.activeCell)&&!p.fishermen.some(f=>a.includes(f.cell)));
   if(loose)$('selection').innerHTML='<div class="empty-selection"><strong>自由线段 · '+loose.length+' 格</strong><span>可从两端续画，连到数字后自动使用渔夫颜色。</span></div>';
@@ -448,7 +495,7 @@ function parseFishingChallenge(query) {
  function syncPaths(){const p=state.puzzle;if(!p)return;state.edges??=state.paths.flatMap(a=>a.slice(1).map((c,j)=>[a[j],c]));const cs=components();state.paths=p.fishermen.map(f=>{const a=cs.find(a=>a.includes(f.cell));return a?(a[0]===f.cell?a:[...a].reverse()):[f.cell];});}
  function drawingResult(){const r=E.validate(state.puzzle,state.paths);const used=new Set([...state.paths.flat(),...(state.edges||[]).flat()]);return {...r,covered:used.size};}
  function edgeChange(a,b,erase=false){
-  if(!E.adjacent(a,b,state.puzzle.size))return false;
+  if(!E.adjacent(a,b,state.puzzle.size)||(state.puzzle.blocked||[]).includes(a)||(state.puzzle.blocked||[]).includes(b))return false;
   const edges=state.edges||[],key=edgeKey(a,b),exists=edges.some(e=>edgeKey(...e)===key);
   if(erase){if(!exists)return false;state.edges=edges.filter(e=>edgeKey(...e)!==key);syncPaths();return true;}
   if(exists)return false;
@@ -462,14 +509,14 @@ function parseFishingChallenge(query) {
   }
   state.edges=next;syncPaths();return true;
  }
- function selectCell(c){state.activeCell=c;cursor=c;const owner=state.paths.findIndex(a=>a.includes(c));if(owner>=0)state.selected=owner;}
+ function selectCell(c){if((state.puzzle.blocked||[]).includes(c))return false;state.activeCell=c;cursor=c;const owner=state.paths.findIndex(a=>a.includes(c));if(owner>=0)state.selected=owner;}
  let drawingFrame=null;
  function paintDrawing(){if(typeof requestAnimationFrame!=='function'){render();return;}if(drawingFrame===null)drawingFrame=requestAnimationFrame(()=>{drawingFrame=null;render();});}
  function snapshot(){return {edges:clone(state.edges||[]),paths:clone(state.paths),selected:state.selected,activeCell:state.activeCell};}
  function restoreDrawing(before){state.edges=clone(before.edges||[]);state.paths=clone(before.paths);state.selected=before.selected;state.activeCell=before.activeCell;}
  function record(before){if(JSON.stringify(before.edges)!==JSON.stringify(state.edges)){history.push(before);if(history.length>1000)history.shift();state.won=false;startClock();}}
  function finish(before){record(before);const result=drawingResult();if(result.complete&&!state.won){state.elapsed=elapsed();state.startedAt=null;state.won=true;render();save();showWin();}else{render();save();}}
- function visit(c){const a=state.activeCell;if(a!==null&&a!==undefined&&a!==c&&E.adjacent(a,c,state.puzzle.size)){if(!edgeChange(a,c))return false;}selectCell(c);render();return true;}
+ function visit(c){if((state.puzzle.blocked||[]).includes(c))return false;const a=state.activeCell;if(a!==null&&a!==undefined&&a!==c&&E.adjacent(a,c,state.puzzle.size)){if(!edgeChange(a,c))return false;}selectCell(c);render();return true;}
  function pointAt(e){const r=$('board').getBoundingClientRect(),n=state.puzzle.size;return {x:(e.clientX-r.left)/r.width*n,y:(e.clientY-r.top)/r.height*n};}
  function cellOf(pt){const n=state.puzzle.size;return pt.x>=0&&pt.x<n&&pt.y>=0&&pt.y<n?Math.floor(pt.y)*n+Math.floor(pt.x):null;}
  function cellAt(e){return cellOf(pointAt(e));}
@@ -479,31 +526,31 @@ function parseFishingChallenge(query) {
  }
  function movePointer(e){if(!gesture||gesture.pointer!==e.pointerId||gesture.blocked)return;const pt=pointAt(e);if(cellOf(pt)===null){gesture.blocked=true;return;}for(const c of crossedCells(gesture.point,pt)){const a=gesture.last;if(gesture.mode===null)gesture.mode=(state.edges||[]).some(pair=>edgeKey(...pair)===edgeKey(a,c))?'erase':'draw';if(!edgeChange(a,c,gesture.mode==='erase')){gesture.blocked=true;break;}gesture.last=c;selectCell(c);}gesture.point=pt;paintDrawing();}
  $('board').addEventListener('pointerdown',e=>{
-  if(!state.puzzle||rankedLocked()||e.button!==0||gesture)return;const c=cellAt(e);if(c===null)return;e.preventDefault();$('board').focus({preventScroll:true});keyboardMode=false;
+  if(!state.puzzle||rankedLocked()||e.button!==0||gesture)return;const c=cellAt(e);if(c===null||(state.puzzle.blocked||[]).includes(c))return;e.preventDefault();$('board').focus({preventScroll:true});keyboardMode=false;
   const before=snapshot();gesture={before,pointer:e.pointerId,last:c,point:pointAt(e),mode:null,blocked:false,axis:null};selectCell(c);paintDrawing();$('board').setPointerCapture(e.pointerId);
  });
  $('board').addEventListener('pointermove',e=>{if(!gesture||gesture.pointer!==e.pointerId)return;e.preventDefault();const samples=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];for(const sample of samples)movePointer({...sample,pointerId:e.pointerId,clientX:sample.clientX,clientY:sample.clientY});movePointer(e);});
  function endPointer(e,cancel){if(!gesture||gesture.pointer!==e.pointerId)return;const g=gesture;if(!cancel)movePointer(e);gesture=null;if(cancel){restoreDrawing(g.before);render();save();return;}if(g.mode===null&&JSON.stringify(g.before.edges)===JSON.stringify(state.edges)&&g.before.activeCell!==undefined&&g.before.activeCell!==null&&g.before.activeCell!==g.last&&E.adjacent(g.before.activeCell,g.last,state.puzzle.size)){edgeChange(g.before.activeCell,g.last);selectCell(g.last);}finish(g.before);}
  $('board').addEventListener('pointerup',e=>endPointer(e,false));$('board').addEventListener('pointercancel',e=>endPointer(e,true));$('board').addEventListener('lostpointercapture',e=>{if(gesture)endPointer(e,true);});
- $('board').addEventListener('keydown',e=>{if(!state.puzzle||rankedLocked())return;const n=state.puzzle.size;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keyboardMode=true;if(state.activeCell===null||state.activeCell===undefined)state.activeCell=state.puzzle.fishermen[state.selected].cell;cursor??=state.activeCell??state.puzzle.fishermen[state.selected].cell;const next=cursor+{ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key];if(next>=0&&next<n*n&&E.adjacent(cursor,next,n))cursor=next;render();$('boardNote').textContent=`第 ${Math.floor(cursor/n)+1} 行，第 ${cursor%n+1} 列，回车选格。`;}if(e.key==='Enter'||e.key===' '){e.preventDefault();cursor??=state.puzzle.fishermen[state.selected].cell;const before=snapshot();visit(cursor);finish(before);}});
+ $('board').addEventListener('keydown',e=>{if(!state.puzzle||rankedLocked())return;const n=state.puzzle.size;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();keyboardMode=true;if(state.activeCell===null||state.activeCell===undefined)state.activeCell=state.puzzle.fishermen[state.selected].cell;cursor??=state.activeCell??state.puzzle.fishermen[state.selected].cell;const next=cursor+{ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key];if(next>=0&&next<n*n&&E.adjacent(cursor,next,n)&&!(state.puzzle.blocked||[]).includes(next))cursor=next;render();$('boardNote').textContent=`第 ${Math.floor(cursor/n)+1} 行，第 ${cursor%n+1} 列，回车选格。`;}if(e.key==='Enter'||e.key===' '){e.preventDefault();cursor??=state.puzzle.fishermen[state.selected].cell;const before=snapshot();visit(cursor);finish(before);}});
  $('roster').onclick=e=>{if(!state.puzzle||rankedLocked())return;const b=e.target.closest('[data-fisher]');if(!b)return;state.selected=+b.dataset.fisher;selectCell(state.paths[state.selected].at(-1));render();save();};
  function undo(){if(rankedLocked()||!history.length)return;restoreDrawing(history.pop());if(state.won){state.won=false;state.startedAt=Date.now();}render();save();}
  $('undo').onclick=undo;document.addEventListener('keydown',e=>{if(!$('modal').open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();}});
  $('clear').onclick=()=>{if(!state.puzzle||rankedLocked())return;const before=snapshot(),route=components().find(a=>a.includes(state.activeCell))||state.paths[state.selected],cells=new Set(route);state.edges=(state.edges||[]).filter(([a,b])=>!cells.has(a)&&!cells.has(b));syncPaths();finish(before);};
  $('reset').onclick=()=>{if(!state.puzzle||rankedLocked())return;if(rankedMode){state.edges=[];state.activeCell=null;syncPaths();history=[];render();saveRanked();return;}fresh(state.puzzle);toast('棋盘已重置。');};
- $('check').onclick=()=>{if(!state.puzzle)return;const r=drawingResult();if(r.complete)showWin();else toast(`还需连接 ${state.puzzle.fish.length-r.connected} 条鱼，覆盖 ${state.puzzle.size**2-r.covered} 格。`);};
+ $('check').onclick=()=>{if(!state.puzzle)return;const r=drawingResult();if(r.complete)showWin();else toast(`还需连接 ${state.puzzle.fish.length-r.connected} 条鱼，覆盖 ${E.waterTotal(state.puzzle)-r.covered} 格。`);};
 
  function modal(title,html,{wide=false}={}){$('modal').classList.toggle('wide',wide);$('modalTitle').textContent=title;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();}
  $('closeModal').onclick=()=>$('modal').close();$('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
- function rules(){modal('钓鱼的规则',`<p>每一位渔夫，都在等待属于自己的一条鱼。</p><ol><li>数字代表渔夫。从每位渔夫出发，沿格子中心上下左右前进，最终连接一条鱼；允许转弯，不允许斜走或分叉。</li><li>数字表示钓线经过的格数，<strong>包含渔夫格和鱼格</strong>。“？”可以表示任意长度。</li><li>每位渔夫恰好连接一条鱼，每条鱼只连接一位渔夫。不能穿过其他渔夫，钓到鱼后不能继续前进。</li><li>线路不能交叉、重复或共用格点；位于相邻格中的不同线路可以并行。</li><li>所有空白格都要被钓线经过一次。全盘覆盖且全部连接正确，即可通关。</li></ol><h3>看一个完整例子</h3><p>下面是 7 × 7 例题，以及它唯一的完整解答。相同颜色属于同一条钓线。</p><div class="tutorial-grid"><figure><figcaption>例题 · 先观察渔夫和鱼</figcaption><div class="answer-board" role="img" aria-label="7乘7教学例题，9位渔夫和9条鱼">${boardSvg(E.example,E.example.fishermen.map(f=>[f.cell]),{answer:true})}</div></figure><figure><figcaption>解答 · 9 条钓线铺满 49 格</figcaption><div class="answer-board" role="img" aria-label="教学例题的唯一完整解答">${boardSvg(E.example,E.example.solution,{answer:true})}</div></figure></div><div class="tutorial-explanation"><p><strong>如何数格：</strong>数字 2 直接连到上方的鱼：渔夫格 + 鱼格，恰好是 2 格。</p><p><strong>如何转弯：</strong>最上方的数字 6 向左两格、向下一格、向左一格，再向上一格到鱼；加上自身格，一共 6 格。</p><p><strong>如何完成：</strong>每位渔夫连接一条鱼，全部 49 格各经过一次，没有重叠和遗漏。</p></div><p><strong>操作：</strong>从任意格、鱼或数字开始拖动，也可逐格点击；从线段端点续画，连到另一端点时自动合并。沿已有线边开始拖动可擦除，切断后保留两侧线段。一次拖动可整体撤销。键盘可用方向键移动光标、回车选格、Ctrl / ⌘ + Z 撤销。</p><p>左上角设置可以配置盘面大小和鱼的数量；默认为 6×6、随机鱼数。保存设置后点击出题按钮生成。两种模式、任意大小都可能出现“？”。右上角灯泡用于查看当前随机题答案，确认后才会标记本局已使用答案；阅读这里的教学例题不影响当前游戏。排行榜内可切换挑战模式；进入模式后点击“随机新题”才出题。挑战不要求登录，通关后计时停止，只有上传排行榜时需要登录。首次打开、登录与切换模式都不自动加载盘面。</p>`,{wide:true});}
+ function rules(){modal('钓鱼的规则',`<p>每一位渔夫，都在等待属于自己的一条鱼。</p><ol><li>数字代表渔夫。从每位渔夫出发，沿格子中心上下左右前进，最终连接一条鱼；允许转弯，不允许斜走或分叉。</li><li>数字表示钓线经过的格数，<strong>包含渔夫格和鱼格</strong>。“？”可以表示任意长度。</li><li>每位渔夫恰好连接一条鱼，每条鱼只连接一位渔夫。不能穿过其他渔夫，钓到鱼后不能继续前进。</li><li>线路不能交叉、重复或共用格点；位于相邻格中的不同线路可以并行。</li><li>所有可通行的水域格都要被钓线经过一次。礁石、珊瑚和水草障碍不能起线、不能通过，也不计入覆盖格数。全部水域覆盖且连接正确，即可通关。</li></ol><h3>看一个完整例子</h3><p>下面是 7 × 7 例题，以及它唯一的完整解答。相同颜色属于同一条钓线。</p><div class="tutorial-grid"><figure><figcaption>例题 · 先观察渔夫和鱼</figcaption><div class="answer-board" role="img" aria-label="7乘7教学例题，9位渔夫和9条鱼">${boardSvg(E.example,E.example.fishermen.map(f=>[f.cell]),{answer:true})}</div></figure><figure><figcaption>解答 · 9 条钓线铺满 49 格</figcaption><div class="answer-board" role="img" aria-label="教学例题的唯一完整解答">${boardSvg(E.example,E.example.solution,{answer:true})}</div></figure></div><div class="tutorial-explanation"><p><strong>如何数格：</strong>数字 2 直接连到上方的鱼：渔夫格 + 鱼格，恰好是 2 格。</p><p><strong>如何转弯：</strong>最上方的数字 6 向左两格、向下一格、向左一格，再向上一格到鱼；加上自身格，一共 6 格。</p><p><strong>如何完成：</strong>每位渔夫连接一条鱼，全部 49 格各经过一次，没有重叠和遗漏。</p></div><p><strong>操作：</strong>从任意格、鱼或数字开始拖动，也可逐格点击；从线段端点续画，连到另一端点时自动合并。沿已有线边开始拖动可擦除，切断后保留两侧线段。一次拖动可整体撤销。键盘可用方向键移动光标、回车选格、Ctrl / ⌘ + Z 撤销。</p><p>左上角设置可以配置盘面大小和鱼的数量；默认为 6×6、随机鱼数。保存设置后点击出题按钮生成。两种模式、任意大小都可能出现“？”。右上角灯泡用于查看当前随机题答案，确认后才会标记本局已使用答案；阅读这里的教学例题不影响当前游戏。排行榜内可切换挑战模式；进入模式后点击“随机新题”才出题。挑战不要求登录，通关后计时停止，只有上传排行榜时需要登录。首次打开、登录与切换模式都不自动加载盘面。</p>`,{wide:true});}
  $('rules').onclick=rules;
  function settings(){if(rankedMode){toast('请在排行榜选择挑战规格，退出挑战后可配置练习题。');return;}
-  modal('题目设置',`<div class="setting-row"><div><label for="settingsSize">盘面大小</label><div class="setting-description">2–10 的整数，默认为 6。</div></div><input id="settingsSize" type="number" min="2" max="10" step="1"></div><div class="setting-row"><div><label for="settingsFish">鱼的数量</label><div class="setting-description">输入“随机”、整数或范围，例如 2-6。</div></div><input id="settingsFish" type="text" placeholder="随机"></div><p id="settingsError" role="status"></p><p>设置仅用于下一题。两种模式、任意大小都可能出现“？”。</p><div class="dialog-actions"><button class="secondary" id="cancelSettings">取消</button><button class="primary" id="saveSettings">保存设置</button></div>`);
+  modal('题目设置',`<div class="setting-row"><div><label for="settingsSize">盘面大小</label><div class="setting-description">2–10 的整数，默认为 6。</div></div><input id="settingsSize" type="number" min="2" max="10" step="1"></div><div class="setting-row"><div><label for="settingsFish">鱼的数量</label><div class="setting-description">输入“随机”、整数或范围，例如 2-6。</div></div><input id="settingsFish" type="text" placeholder="随机"></div><p id="settingsError" role="status"></p><p>设置仅用于下一题。难以出题时会自动加入礁石、珊瑚等障碍，保留盘面大小与鱼数限制。两种模式、任意大小都可能出现“？”。</p><div class="dialog-actions"><button class="secondary" id="cancelSettings">取消</button><button class="primary" id="saveSettings">保存设置</button></div>`);
   $('settingsSize').value=practiceConfig.size;$('settingsFish').value=practiceConfig.fishText;
   $('cancelSettings').onclick=()=>$('modal').close();$('saveSettings').onclick=()=>{try{practiceConfig=E.parseConfig($('settingsSize').value,$('settingsFish').value);save();render();$('modal').close();toast('已保存下一题参数，点击出题按钮开始。');}catch(error){$('settingsError').textContent=error.message;}};
  }
  $('settings').onclick=settings;
- function showWin(){if(rankedMode){submitRanked();return;}modal(state.revealed?'练习完成':'全部钓到了！',`<div class="win-copy"><div class="success-icon">✓</div><p>每条钓线都恰到好处，整片湖泊已经连通。</p><p><strong>${state.puzzle.fish.length} 条鱼 · ${state.puzzle.size**2} 格 · ${clock()}</strong></p>${state.revealed?'<p>本局曾查看答案，已记为练习完成。</p>':''}</div><div class="dialog-actions"><button class="secondary" id="stay">留在湖边</button><button class="primary" id="winNew">再来一题</button></div>`);$('stay').onclick=()=>$('modal').close();$('winNew').onclick=()=>{$('modal').close();newGame();};}
+ function showWin(){if(rankedMode){submitRanked();return;}modal(state.revealed?'练习完成':'全部钓到了！',`<div class="win-copy"><div class="success-icon">✓</div><p>每条钓线都恰到好处，整片湖泊已经连通。</p><p><strong>${state.puzzle.fish.length} 条鱼 · ${E.waterTotal(state.puzzle)} 格水域 · ${clock()}</strong></p>${state.revealed?'<p>本局曾查看答案，已记为练习完成。</p>':''}</div><div class="dialog-actions"><button class="secondary" id="stay">留在湖边</button><button class="primary" id="winNew">再来一题</button></div>`);$('stay').onclick=()=>$('modal').close();$('winNew').onclick=()=>{$('modal').close();newGame();};}
  $('answer').onclick=()=>{if(!state.puzzle)return;if(state.won&&(!rankedMode||['solved','completed'].includes(rankedRun?.status))){modal('本题答案','<p>本题已完成，相同颜色属于同一条钓线。</p><div class="answer-board">'+boardSvg(state.puzzle,state.puzzle.solution||state.paths,{answer:true})+'</div>');return;}if(rankedMode){if(rankedRun.status==='active')confirmAbandon(data=>{const svg=boardSvg(data.puzzle,data.solution,{answer:true});backToPractice();modal('本次挑战已放弃','<p>此轮成绩不会计入排行榜。</p><div class="answer-board">'+svg+'</div>');},true);else toast('挑战已完成，可退出挑战后通过编号复盘。');return;}modal('查看答案？','<p>完整答案会展示所有钓线。本局将标记为“已查看答案”，你仍可返回棋盘继续练习。</p><div class="dialog-actions"><button class="secondary" id="cancelAnswer">继续思考</button><button class="primary" id="confirmAnswer">查看答案</button></div>');$('cancelAnswer').onclick=()=>$('modal').close();$('confirmAnswer').onclick=()=>{state.revealed=true;render();save();modal('本题答案',`<p>相同颜色属于同一条钓线，线长包含两端。</p><div class="answer-board">${boardSvg(state.puzzle,state.puzzle.solution,{answer:true})}</div><p>关闭后可继续完成自己的棋盘。</p>`);};};
  function cancelGeneration(){if(worker)worker.terminate();worker=null;clearTimeout(workerTimer);$('generation').classList.remove('busy');$('newGame').textContent='随机新题';}
  function solveFishingChallenge(task, onReady) {
@@ -521,9 +568,9 @@ function parseFishingChallenge(query) {
       postMessage({puzzle});
       return;
      }
-     const puzzle = data.config?E.generateConfigured(data.config,{random:seededPuzzleRandom(data.id),numbered:true}):E.generate(data.level, {random: seededPuzzleRandom(data.id), numbered: true});
+     const puzzle = data.config?(data.generatorVersion===2?E.generateConfigured:E.generateAdaptive)(data.config,{random:seededPuzzleRandom(data.id),numbered:true}):E.generate(data.level, {random: seededPuzzleRandom(data.id), numbered: true});
      puzzle.id = data.id;
-     puzzle.seedVersion = data.config?2:1;
+     puzzle.seedVersion = data.config?(data.generatorVersion===2?2:3):1;
      if(data.config)puzzle.generationConfig=data.config;
      postMessage({puzzle});
     } catch (error) { postMessage({error: error.message}); }
@@ -552,30 +599,30 @@ function parseFishingChallenge(query) {
     cancelGeneration();
     toast('本次生成超时，请重试或增加鱼的数量。');
    }, task.config?15000:5000);
-   w.postMessage({id: task.id, level: task.level, clues: task.clues, config:task.config});
+   w.postMessage({id: task.id, level: task.level, clues: task.clues, config:task.config,generatorVersion:task.generatorVersion});
   } catch {
    cancelGeneration();
    toast('当前浏览器无法生成新题。');
   }
  }
- async function loadPracticePuzzle(id,config,legacyLevel) {
+ async function loadPracticePuzzle(id,config,legacyLevel,generatorVersion) {
   if(rankedMode){toast('挑战模式只能随机出题，通关后才显示编号。');return;}
   if(/^R[A-F0-9]{5}$/.test(id)){
    try{const data=await api('resolve',{code:id});fresh(data.puzzle);return;}catch(error){if(error.message!=='NOT_FOUND'){toast(errorText(error));return;}}
   }
-  solveFishingChallenge({id, level:legacyLevel||level,config:config===false?undefined:config||practiceIdConfig(id)||practiceConfig}, next => {
+  solveFishingChallenge({id, level:legacyLevel||level,config:config===false?undefined:config||practiceIdConfig(id)||practiceConfig,generatorVersion:generatorVersion||(/^P[A-Z0-9]{5}$/.test(id)?2:3)}, next => {
    if (challengeQuery) switchChallenge(fishingParams(next));
    fresh(next);
-   toast('新题已就绪。');
+   toast(next.blocked?.length?'新题已就绪，已加入 '+next.blocked.length+' 格海底障碍。':'新题已就绪。');
   });
  }
- function practiceIdConfig(id){if(!/^P[A-Z0-9]{5}$/.test(id))return null;const value=parseInt(id.slice(1,3),36),size=Math.floor(value/51),count=value%51;try{return E.parseConfig(size,String(count));}catch{return null;}}
- function randomPracticeId(){const count=practiceConfig.minFish+Math.floor(Math.random()*(practiceConfig.maxFish-practiceConfig.minFish+1));return 'P'+(practiceConfig.size*51+count).toString(36).toUpperCase().padStart(2,'0')+randomPuzzleSeed().slice(-3);}
+ function practiceIdConfig(id){if(!/^[PQ][A-Z0-9]{5}$/.test(id))return null;const value=parseInt(id.slice(1,3),36),size=Math.floor(value/51),count=value%51;try{return E.parseConfig(size,String(count));}catch{return null;}}
+ function randomPracticeId(){const count=practiceConfig.minFish+Math.floor(Math.random()*(practiceConfig.maxFish-practiceConfig.minFish+1));return 'Q'+(practiceConfig.size*51+count).toString(36).toUpperCase().padStart(2,'0')+randomPuzzleSeed().slice(-3);}
  function confirmPracticeReplace(onDone){if(!state.puzzle||state.won){onDone();return;}modal('放弃本题？','<p>当前题目尚未完成，继续将放弃本题及当前进度。</p><div class="dialog-actions"><button class="secondary" id="keepPractice">继续作答</button><button class="primary" id="abandonPractice">确认放弃</button></div>');$('keepPractice').onclick=()=>$('modal').close();$('abandonPractice').onclick=()=>{$('modal').close();onDone();};}
  function startNumberedFishing(id,config){if(rankedMode)return;confirmPracticeReplace(()=>{cancelGeneration();emptyGame();loadPracticePuzzle(id,config);});}
  function newGame() { if(rankedMode){newRankedPuzzle();return;}startNumberedFishing(randomPracticeId()); }
  $('newGame').onclick = newGame;
- $('specify').onclick = () => {if(rankedMode)return;const query=new URLSearchParams(window.location.search||'');const task=parseFishingChallenge(query);if(task){confirmPracticeReplace(()=>{cancelGeneration();emptyGame();if(task.clues)solveFishingChallenge(task,next=>fresh(next));else loadPracticePuzzle(task.id,task.config||false,task.level);});return;}numberDialog(normalizePuzzleSeed(query.get('id')||'')||state.puzzle?.id,startNumberedFishing);};
+ $('specify').onclick = () => {if(rankedMode)return;const query=new URLSearchParams(window.location.search||'');const task=parseFishingChallenge(query);if(task){confirmPracticeReplace(()=>{cancelGeneration();emptyGame();if(task.clues)solveFishingChallenge(task,next=>fresh(next));else loadPracticePuzzle(task.id,task.config||false,task.level,task.generatorVersion);});return;}numberDialog(normalizePuzzleSeed(query.get('id')||'')||state.puzzle?.id,startNumberedFishing);};
  $('closeSeed').onclick = () => $('seedDialog').close();
  $('share').onclick = () => {
   if(rankedMode){toast('挑战过程中不能分享编号或题目。');return;}
