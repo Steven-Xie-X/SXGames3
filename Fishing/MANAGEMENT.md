@@ -4,7 +4,7 @@
 Supabase：SXGames / tizztcgzrmatufrluylk。共享现有 Auth 账号，独立钓鱼数据；登录仅在上传成绩、保存昵称时需要。
 
 ## 当前发布状态
-本版本新增连续平均排行榜、即时结算、离线成绩队列和约 20% 挑战障碍题。本机测试覆盖 73 项（完整 72 项通过，随后增加跨设备连续测试，受影响的 19 项再次全部通过）。服务端部署包含 statistics.sql、新增 144 道障碍题与 fishing-api v10。移动触摸和完全断网仍需在相应设备上体验确认。
+本版本新增连续平均排行榜、即时结算、离线成绩队列和约 20% 挑战障碍题。本机测试 78 项通过。服务端部署包含 statistics.sql、新增 144 道障碍题与 fishing-api v11。移动触摸和完全断网仍需在相应设备上体验确认。
 
 ## 发布顺序
 1. 检查现有 fishing_runs / fishing_profiles / fishing_puzzles 和函数。先应用 supabase/statistics.sql，新增 fishing_events，保持 RLS 和服务端专用访问权限。
@@ -37,3 +37,11 @@ Supabase：SXGames / tizztcgzrmatufrluylk。共享现有 Auth 账号，独立钓
 
 ## 旧版数据库
 首次安装依次应用 schema.sql、guest.sql、layout.sql、sizes.sql、statistics.sql。已有站点本次只增加 statistics.sql 和 reef-seed.sql。没有修改其他游戏、邮箱开关、SMTP 或共享 Auth 权限。
+
+## 名称登录与移动交互更新
+
+应用 name-login.sql：现有排行榜名称（忽略首尾空格和大小写）唯一。login_name 在服务端映射用户并通过 Supabase Auth 校验密码，仅在成功后返回该账号会话；失败不返回邮箱。每个来源每分钟最多 10 次名称登录，限制表和映射函数仅 service_role 可用。邮箱注册、登录与找回仍保留。me 接口仅向本人返回真实排行榜名称，排行榜显示名称及登录状态。
+
+查看挑战答案时记录一次 abandoned，保留盘面和线路，并进入 assisted 作答状态。关闭答案不退出模式；再次查看不重复记放弃，完成后不上传有效成绩。结算保留用时与编号，新增再来一局。说明移入规则。排行榜标题居中，账号卡片与操作按钮统一布局。
+
+棋盘触摸期间将 body 固定在原滚动位置，并在 document 捕获非 passive touchmove 阻止页面平移；手势结束/取消及窗口失焦恢复原样式和位置。fishing-sw 缓存版本升级 v5。
