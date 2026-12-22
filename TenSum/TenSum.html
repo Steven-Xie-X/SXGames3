@@ -46,8 +46,8 @@
   <div class="main-actions"><button class="button primary hero" id="newGame">随机新题</button><button class="button hero specify" id="specify">指定编号</button></div>
  </header>
  <section class="dashboard" aria-label="本局状态"><span class="badge" id="badge">唯一解已验证</span><div class="metrics"><div class="metric"><span>盘面</span><b id="sizeLabel">6 × 10</b></div><div class="metric"><span>已填</span><b id="progressText">0 / 0</b></div><div class="metric"><span>完成</span><b id="completionText">0%</b></div><div class="metric"><span>用时</span><b id="timer">00:00</b></div></div></section>
- <main class="layout"><section class="board-card" aria-label="游戏棋盘"><div class="card-top"><span class="puzzle-name" id="puzzleName">教学例题 · 6 × 10</span><span class="small">行内不重复 · 列内可重复</span></div><p class="generating" id="generating" role="status">正在生成并验证唯一解，你可以继续填写当前题目…</p><div id="board" class="board" role="grid" aria-label="数字棋盘"></div><div class="legend"><span><i></i>给定数字 <i class="entry"></i>你的填写</span><span>底部粗体数字为目标和</span></div><p class="status" id="status" role="status" aria-live="polite"></p><div class="board-tools"><button class="button" id="undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12"/></svg>撤销</button><button class="button" id="reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 1 1-1 7M4 3v6h6"/></svg>重置</button><button class="button primary" id="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>检查</button></div><div class="progress" aria-hidden="true"><i id="progressFill"></i></div></section>
- <aside class="aside"><section class="panel" aria-label="数字输入"><div class="panel-title">填入数字<span class="small">十个数字 · 各归其位</span></div><div class="selection" id="selection"></div><div class="keypad" id="keypad"></div><button class="erase" id="erase">⌫ &nbsp;清除选中格</button><p class="keyboard-tip">方向键移动 · 数字键填写 · Backspace 清除 · Ctrl / ⌘ Z 撤销<br>数字下的小点表示本行已经使用。</p><div class="rule-snippet"><strong>每行填入 0–9，各出现一次。</strong><br>每列的和等于底部目标数字，列内允许重复。<br>每行的总和都是 45，0 也是一个需要填写的数字。</div></section></aside></main>
+ <main class="layout"><section class="board-card" aria-label="游戏棋盘"><div class="card-top"><span class="puzzle-name" id="puzzleName">教学例题 · 6 × 10</span><span class="small">行内不重复 · 八邻格不同</span></div><p class="generating" id="generating" role="status">正在生成并验证唯一解，你可以继续填写当前题目…</p><div id="board" class="board" role="grid" aria-label="数字棋盘"></div><div class="legend"><span><i></i>给定数字 <i class="entry"></i>你的填写</span><span>底部粗体数字为目标和</span></div><p class="status" id="status" role="status" aria-live="polite"></p><div class="board-tools"><button class="button" id="undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12"/></svg>撤销</button><button class="button" id="reset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 1 1-1 7M4 3v6h6"/></svg>重置</button><button class="button primary" id="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>检查</button></div><div class="progress" aria-hidden="true"><i id="progressFill"></i></div></section>
+ <aside class="aside"><section class="panel" aria-label="数字输入"><div class="panel-title">填入数字<span class="small">十个数字 · 各归其位</span></div><div class="selection" id="selection"></div><div class="keypad" id="keypad"></div><button class="erase" id="erase">⌫ &nbsp;清除选中格</button><p class="keyboard-tip">方向键移动 · 数字键填写 · Backspace 清除 · Ctrl / ⌘ Z 撤销<br>数字下的小点表示本行已经使用。</p><div class="rule-snippet"><strong>每行填入 0–9，各出现一次。</strong><br>每列的和等于底部目标数字。<br><strong>相同数字不能出现在相邻八格，含斜角。</strong><br>列内允许不相邻的重复数字。<br>每行的总和都是 45，0 也是一个需要填写的数字。</div></section></aside></main>
  <footer class="footer"><span><em>0 — 9</em> &nbsp; 一行十数，一列一和。</span><span id="saveStatus">进度自动保存在本机 · 离线可玩</span></footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -80,11 +80,10 @@ function tenSumEngine() {
  'use strict';
  const FULL=1023, digits=Array.from({length:1024},(_,mask)=>Array.from({length:10},(_,v)=>v).filter(v=>mask&(1<<v)));
  const now=()=>typeof performance!=='undefined'?performance.now():Date.now();
+ const neighbors=(i,rows)=>{const r=Math.floor(i/10),c=i%10,out=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&rr<rows&&cc>=0&&cc<10)out.push(rr*10+cc);}return out;};
  const original={rows:6,clues:[0,null,5,2,8,4,6,null,7,null,9,2,null,1,null,null,null,null,null,4,null,8,5,null,null,null,null,6,0,null,0,null,null,2,null,5,null,7,null,null,null,null,4,7,null,null,null,8,1,2,1,0,6,8,4,null,7,5,null,3],targets:[17,27,28,29,39,12,32,38,29,19]};
- const exampleSolution=[0,3,5,2,8,4,6,9,7,1,9,2,7,1,5,0,6,3,8,4,2,8,5,9,4,1,7,6,0,3,0,8,1,2,9,5,3,7,4,6,5,6,4,7,9,0,3,8,1,2,1,0,6,8,4,2,7,5,9,3];
+ const exampleSolution=[0,3,5,2,8,4,6,9,7,1,9,2,7,1,6,0,5,3,8,4,4,8,5,9,7,1,2,6,0,3,0,9,1,2,8,5,3,7,4,6,3,5,4,7,6,0,9,8,1,2,1,0,6,8,4,2,7,5,9,3];
  const example={rows:6,clues:original.clues.slice(),targets:original.targets.slice(),solution:exampleSolution.slice(),kind:'example'};
- // Additional clues are fixed after independent uniqueness verification.
- for(const i of [40])example.clues[i]=example.solution[i];
  function shape(p){return !!p&&Number.isInteger(p.rows)&&p.rows>=3&&p.rows<=8&&Array.isArray(p.clues)&&p.clues.length===p.rows*10&&p.clues.every(v=>v===null||Number.isInteger(v)&&v>=0&&v<=9)&&Array.isArray(p.targets)&&p.targets.length===10&&p.targets.every(v=>Number.isInteger(v)&&v>=0&&v<=p.rows*9);}
  function validate(p,values){
   if(!shape(p)||!Array.isArray(values)||values.length!==p.clues.length)return {ok:false,complete:false,errors:['盘面数据不完整'],invalid:[],columns:[],filled:0,total:0};
@@ -97,6 +96,7 @@ function tenSumEngine() {
   for(let r=0;r<p.rows;r++){
    const seen=new Map();for(let c=0;c<10;c++){const i=r*10+c,v=values[i];if(v===null)continue;if(seen.has(v)){invalid.add(i);invalid.add(seen.get(v));errors.push('每行数字不能重复');}else seen.set(v,i);}
   }
+  for(let i=0;i<values.length;i++)if(Number.isInteger(values[i]))for(const j of neighbors(i,p.rows))if(j>i&&values[i]===values[j]){invalid.add(i);invalid.add(j);errors.push('周围八格内不能出现相同数字（含斜角）');}
   for(let c=0;c<10;c++){
    let sum=0,empty=0;for(let r=0;r<p.rows;r++){const v=values[r*10+c];if(v===null)empty++;else if(Number.isInteger(v))sum+=v;}
    const over=sum>p.targets[c]||empty===0&&sum!==p.targets[c];
@@ -111,6 +111,7 @@ function tenSumEngine() {
   let count=0,solution=null,nodes=0,aborted=false;
   const rowGroups=Array.from({length:p.rows},(_,r)=>Array.from({length:10},(_,c)=>r*10+c));
   const colGroups=Array.from({length:10},(_,c)=>Array.from({length:p.rows},(_,r)=>r*10+c));
+  const peers=Array.from({length:p.rows*10},(_,i)=>neighbors(i,p.rows));
   function budget(){if(nodes>=maxNodes||now()>=deadline){aborted=true;return false;}return true;}
   function propagate(d){
    while(true){
@@ -121,6 +122,7 @@ function tenSumEngine() {
      for(const i of row)if(d[i]&(d[i]-1)){const next=d[i]&~used;if(!next)return false;if(next!==d[i]){d[i]=next;changed=true;}}
      for(let v=0;v<10;v++){const bit=1<<v;let place=-1;for(const i of row)if(d[i]&bit){if(place!==-1){place=-2;break;}place=i;}if(place===-1)return false;if(place>=0&&d[place]!==bit){d[place]=bit;changed=true;}}
     }
+    for(let i=0;i<d.length;i++)if((d[i]&(d[i]-1))===0)for(const j of peers[i]){const next=d[j]&~d[i];if(!next)return false;if(next!==d[j]){d[j]=next;changed=true;}}
     for(let c=0;c<10;c++){
      const col=colGroups[c],lo=col.map(i=>digits[d[i]][0]),hi=col.map(i=>digits[d[i]].at(-1));
      const sl=lo.reduce((a,b)=>a+b,0),sh=hi.reduce((a,b)=>a+b,0),target=p.targets[c];if(sl>target||sh<target)return false;
@@ -152,7 +154,17 @@ function tenSumEngine() {
  function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
  function generate(rows=6,options={}){
   if(!Number.isInteger(rows)||rows<3||rows>8)throw Error('行数必须是 3–8');
-  const rng=options.rng??Math.random,solution=Array.from({length:rows},()=>shuffle(Array.from({length:10},(_,i)=>i),rng)).flat();
+  const rng=options.rng??Math.random,solution=[];
+  for(let r=0;r<rows;r++){
+   const row=Array(10).fill(null),previous=solution.slice(-10);
+   function place(used){
+    let column=-1,candidates=null;
+    for(let c=0;c<10;c++)if(row[c]===null){const allowed=Array.from({length:10},(_,v)=>v).filter(v=>!(used&(1<<v))&&(r===0||!previous.slice(Math.max(0,c-1),Math.min(10,c+2)).includes(v)));if(!allowed.length)return false;if(candidates===null||allowed.length<candidates.length){column=c;candidates=allowed;}}
+    if(column<0)return true;
+    for(const v of shuffle(candidates,rng)){row[column]=v;if(place(used|(1<<v)))return true;row[column]=null;}return false;
+   }
+   if(!place(0))throw Error('无法构造符合八邻域限制的题目，请重试。');solution.push(...row);
+  }
   const p={rows,clues:solution.slice(),targets:Array.from({length:10},(_,c)=>solution.reduce((sum,v,i)=>sum+(i%10===c?v:0),0)),solution,kind:'random'};
   const deadline=now()+(options.maxMs??7000),goal=Math.floor(rows*10/2),order=shuffle(Array.from({length:rows*10},(_,i)=>i),rng);let removed=0;
   // One blank per row is always forced by the row rule, providing a certified baseline.
@@ -171,13 +183,13 @@ function tenSumEngine() {
   const puzzle = {rows, clues: clues[0], targets: clues[1], kind: 'random'};
   return shape(puzzle) ? puzzle : null;
  }
- return {original,example,shape,validate,solve,generate,validPuzzle,sharedTenSumBoard};
+ return {neighbors,original,example,shape,validate,solve,generate,validPuzzle,sharedTenSumBoard};
 }
 </script>
 <script id="app">
 (()=>{
  'use strict';
- const E=tenSumEngine(),$=id=>document.getElementById(id),SAVE_KEY='ten-sum.v1';
+ const E=tenSumEngine(),$=id=>document.getElementById(id),SAVE_KEY='ten-sum.king.v2';
  const PUBLIC_GAME_URL = 'https://steven-xie-x.github.io/SXGames3/TenSum/TenSum.html';
 function normalizePuzzleSeed(value) {
   const id = value.trim();
@@ -290,35 +302,35 @@ function numberDialog(current, start) {
   };
 }
 function tenSumParams(puzzle) {
-  if (puzzle.kind === 'example') return new URLSearchParams({v: '1', example: '1'});
-  const data = {v: '1', rows: puzzle.rows};
-  if (puzzle.id && puzzle.seedVersion === 1) data.id = puzzle.id;
+  if (puzzle.kind === 'example') return new URLSearchParams({v: '2', example: '1'});
+  const data = {v: '2', rows: puzzle.rows};
+  if (puzzle.id && puzzle.seedVersion === 2) data.id = puzzle.id;
   else data.board = encodeClues([puzzle.clues, puzzle.targets]);
   return new URLSearchParams(data);
 }
 function parseTenSumChallenge(query) {
-  if (query.get('v') !== '1' || ['example','id','board'].filter(key => query.has(key)).length !== 1) return null;
+  if (query.get('v') !== '2' || ['example','id','board'].filter(key => query.has(key)).length !== 1) return null;
   if (query.get('example') === '1') return {example: true, params: tenSumParams(E.example)};
   if (query.has('example') || !/^[3-8]$/.test(query.get('rows') ?? '')) return null;
   const rows = Number(query.get('rows'));
   if (query.has('id')) {
     const id = normalizePuzzleSeed(query.get('id'));
-    return id ? {id, rows, params: new URLSearchParams({v: '1', rows, id})} : null;
+    return id ? {id, rows, params: new URLSearchParams({v: '2', rows, id})} : null;
   }
   const clues = decodeClues(query.get('board'));
   if (!E.sharedTenSumBoard(rows, clues)) return null;
-  return {rows, clues, params: new URLSearchParams({v: '1', rows, board: encodeClues(clues)})};
+  return {rows, clues, params: new URLSearchParams({v: '2', rows, board: encodeClues(clues)})};
 }
  let puzzle=null,values=[],selected=-1,history=[],checked=new Set(),won=false,nextRows=6,elapsedMs=0,startedAt=null,worker=null,workerTimer=null,toastTimer=null;
  const elapsed=()=>elapsedMs+(startedAt===null?0:Math.max(0,Date.now()-startedAt));
  function clock(){const s=Math.floor(elapsed()/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
  function toast(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3600);}
- function save(){try{localStorage.setItem(puzzleSaveKey(),JSON.stringify({version:1,puzzle,values,nextRows,elapsedMs:elapsed(),won}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='本次进度无法保存 · 仍可离线游玩';}}
+ function save(){try{localStorage.setItem(puzzleSaveKey(),JSON.stringify({version:2,puzzle,values,nextRows,elapsedMs:elapsed(),won}));$('saveStatus').textContent='进度自动保存在本机 · 离线可玩';}catch{$('saveStatus').textContent='本次进度无法保存 · 仍可离线游玩';}}
  function fresh(p){puzzle=structuredClone(p);values=puzzle.clues.slice();selected=values.findIndex(v=>v===null);history=[];checked.clear();won=false;elapsedMs=0;startedAt=null;render();save();}
  function restore(expected){
   try{
    const s=JSON.parse(localStorage.getItem(puzzleSaveKey()));
-   if(!s||s.version!==1||!E.validPuzzle(s.puzzle)||!Array.isArray(s.values)||s.values.length!==s.puzzle.clues.length||!s.values.every((v,i)=>(v===null||Number.isInteger(v)&&v>=0&&v<=9)&&(s.puzzle.clues[i]===null||s.puzzle.clues[i]===v)))throw Error();
+   if(!s||s.version!==2||!E.validPuzzle(s.puzzle)||!Array.isArray(s.values)||s.values.length!==s.puzzle.clues.length||!s.values.every((v,i)=>(v===null||Number.isInteger(v)&&v>=0&&v<=9)&&(s.puzzle.clues[i]===null||s.puzzle.clues[i]===v)))throw Error();
    if(expected){
     if(s.puzzle.rows!==expected.rows||JSON.stringify(s.puzzle.clues)!==JSON.stringify(expected.clues)||JSON.stringify(s.puzzle.targets)!==JSON.stringify(expected.targets)||JSON.stringify(s.puzzle.solution)!==JSON.stringify(expected.solution))return false;
    }else if(E.solve(s.puzzle,{maxMs:350,maxNodes:30000}).status!=='unique')throw Error();
@@ -349,7 +361,7 @@ function parseTenSumChallenge(query) {
   $('erase').disabled=!editable||values[selected]===null;$('undo').disabled=!history.length;$('reset').disabled=!values.some((v,i)=>puzzle.clues[i]===null&&v!==null);
   $('progressText').textContent=`${result.filled} / ${result.total}`;$('completionText').textContent=`${Math.round(result.total?result.filled/result.total*100:100)}%`;$('progressFill').style.width=`${result.total?result.filled/result.total*100:100}%`;$('timer').textContent=clock();
   $('status').className='status'+(won?' win':!result.ok?' error':'');
-  $('status').textContent=won?'所有行与列都满足规则，恭喜完成！':!result.ok?result.errors[0]+'。':checked.size?`有 ${checked.size} 个填写与答案不符，已用红点标记。`:'行内凑齐十个数字，逐列寻找恰好的和。';
+  $('status').textContent=won?'所有行、列和八邻域都满足规则，恭喜完成！':!result.ok?result.errors[0]+'。':checked.size?`有 ${checked.size} 个填写与答案不符，已用红点标记。`:'行内凑齐十个数字，逐列寻找恰好的和。';
  }
  function focusCell(){const el=$('board').querySelector(`[data-cell="${selected}"]`);if(el)el.focus({preventScroll:true});}
  function select(i,focus=false){if(i<0||i>=values.length)return;selected=i;render();if(focus)focusCell();}
@@ -363,9 +375,9 @@ function parseTenSumChallenge(query) {
  function undo(){if(!history.length)return;const prev=history.pop();values=prev.values;selected=prev.selected;checked.clear();if(won){won=false;startedAt=Date.now();}render();save();}
  function modal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();}
  function confirmReplace(title,description,action){modal(title,`<p>${description}</p><div class="dialog-buttons"><button class="button" id="cancelAction">继续本题</button><button class="button primary" id="confirmAction">${title}</button></div>`);$('cancelAction').onclick=()=>$('modal').close();$('confirmAction').onclick=()=>{$('modal').close();action();};}
- function showWin(){modal('十数归和，恰好完成',`<div class="win-text"><div class="win-mark">✓</div><h3>每个数字，都找到了位置。</h3><p>${puzzle.rows} 行 × 10 列 · 用时 ${clock()}</p><p>行内不重不漏，列和全部正确。</p></div><div class="dialog-buttons"><button class="button" id="stay">欣赏棋盘</button><button class="button primary" id="winNew">再来一题</button></div>`);$('stay').onclick=()=>$('modal').close();$('winNew').onclick=()=>{$('modal').close();newGame();};}
- function exampleBoard(answer=false){return '<div class="example-board" aria-label="补充线索后的唯一解教学例题'+(answer?'答案':'')+'">'+E.example.clues.map((v,i)=>`<span class="${v!==null?(E.original.clues[i]===null?'extra':'fixed'):answer?'answer-digit':''}">${v!==null?v:answer?E.example.solution[i]:''}</span>`).join('')+E.example.targets.map(v=>`<span class="target">${v}</span>`).join('')+'</div>';}
- $('rules').onclick=()=>{modal('十数归和 · 游戏规则',`<ol><li>在空白格填入 <strong>0–9</strong>。每一行十个数字各出现一次，不能重复，也不能遗漏。</li><li>每列数字的总和，必须等于底部的<strong>粗体目标数字</strong>。列内允许出现相同数字。</li><li>浅灰绿色数字是固定线索。底部目标行不参与填写，0 也是一个有效数字。</li></ol><p>先看每行缺少哪些数字，再结合每列还差多少进行推理。例如本例第一行缺少 1、3、9，三个空格只能从这三个数字中选择。</p>${exampleBoard()}<details><summary>展开例题的完整答案</summary>${exampleBoard(true)}</details><p>截图原题存在多解；本例保留原线索和列和，绿色格为补充线索，已验证只有一个解。阅读例题不影响当前游戏。</p><p><strong>操作：</strong>点击格子后使用数字键或屏幕数字键盘填写；方向键移动，Delete / Backspace 清除，Ctrl / ⌘ Z 撤销。实时标色只检查规则冲突，“检查”会标记与唯一答案不符的填写。</p><p>选择 3–8 行后点击“随机新题”生效。每题经唯一解验证，但不保证仅凭基础推理即可完成。填入第一笔开始计时，完成后停止；关闭页面期间不计时。</p>`);};
+ function showWin(){modal('十数归和，恰好完成',`<div class="win-text"><div class="win-mark">✓</div><h3>每个数字，都找到了位置。</h3><p>${puzzle.rows} 行 × 10 列 · 用时 ${clock()}</p><p>行内不重不漏，列和与八邻域全部正确。</p></div><div class="dialog-buttons"><button class="button" id="stay">欣赏棋盘</button><button class="button primary" id="winNew">再来一题</button></div>`);$('stay').onclick=()=>$('modal').close();$('winNew').onclick=()=>{$('modal').close();newGame();};}
+ function exampleBoard(answer=false){return '<div class="example-board" aria-label="符合八邻域规则的唯一解教学例题'+(answer?'答案':'')+'">'+E.example.clues.map((v,i)=>`<span class="${v!==null?(E.original.clues[i]===null?'extra':'fixed'):answer?'answer-digit':''}">${v!==null?v:answer?E.example.solution[i]:''}</span>`).join('')+E.example.targets.map(v=>`<span class="target">${v}</span>`).join('')+'</div>';}
+ $('rules').onclick=()=>{modal('十数归和 · 游戏规则',`<ol><li>在空白格填入 <strong>0–9</strong>。每一行十个数字各出现一次，不能重复，也不能遗漏。</li><li>每列数字的总和，必须等于底部的<strong>粗体目标数字</strong>。列内允许出现不相邻的相同数字。</li><li><strong>每个格子不能与周围八格出现相同数字</strong>，包括上、下、左、右和四个斜角。边缘只检查棋盘内相邻格，不首尾相连。</li><li>浅灰绿色数字是固定线索。底部目标行不参与填写，0 也是一个有效数字。</li></ol><p>先看每行缺少哪些数字，再结合每列还差多少进行推理。例如本例第一行缺少 1、3、9，三个空格只能从这三个数字中选择。</p>${exampleBoard()}<details><summary>展开例题的完整答案</summary>${exampleBoard(true)}</details><p>本例保留截图的全部原线索和列和；加入八邻域不重复规则后，已验证只有一个解。阅读例题不影响当前游戏。</p><p><strong>操作：</strong>点击格子后使用数字键或屏幕数字键盘填写；方向键移动，Delete / Backspace 清除，Ctrl / ⌘ Z 撤销。实时标色只检查规则冲突，“检查”会标记与唯一答案不符的填写。</p><p>选择 3–8 行后点击“随机新题”生效。每题经唯一解验证，但不保证仅凭基础推理即可完成。填入第一笔开始计时，完成后停止；关闭页面期间不计时。</p>`);};
  $('closeModal').onclick=()=>$('modal').close();$('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
  $('board').onclick=e=>{const cell=e.target.closest('[data-cell]');if(cell)select(Number(cell.dataset.cell),true);};
  $('keypad').onclick=e=>{const b=e.target.closest('[data-digit]');if(b)input(Number(b.dataset.digit));};$('erase').onclick=()=>input(null);$('undo').onclick=undo;
@@ -402,7 +414,7 @@ function parseTenSumChallenge(query) {
      }
      const puzzle = E.generate(data.rows, {rng: seededPuzzleRandom(data.id), maxMs: Infinity, maxMsPerCheck: Infinity, maxNodesPerCheck: 30000});
      puzzle.id = data.id;
-     puzzle.seedVersion = 1;
+     puzzle.seedVersion = 2;
      postMessage({puzzle});
     } catch (error) { postMessage({error: error.message}); }
    }).toString() + ';';
